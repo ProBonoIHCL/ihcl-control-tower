@@ -1,5 +1,14 @@
 import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
+import { BaseSequencer, type TestSpecification } from "vitest/node";
+
+// The bootstrap suite must see the fresh disposable database before other
+// workflow suites provision their independent administrator fixtures.
+class IntegrationSequencer extends BaseSequencer {
+  async sort(files: TestSpecification[]) {
+    return [...files].sort((a, b) => a.moduleId.localeCompare(b.moduleId));
+  }
+}
 
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
@@ -7,6 +16,7 @@ export default defineConfig({
     environment: "node",
     include: ["tests/integration/**/*.test.ts"],
     fileParallelism: false,
+    sequence: { sequencer: IntegrationSequencer },
     testTimeout: 20000,
     hookTimeout: 20000,
   },

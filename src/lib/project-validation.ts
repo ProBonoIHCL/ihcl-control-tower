@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { projectStatuses, milestoneStatuses } from "./project-rules";
-const calendarDate = z
+export const calendarDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
   .refine((value) => {

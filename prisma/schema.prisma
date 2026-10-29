@@ -28,6 +28,7 @@ model User {
   managedProjects Project[] @relation("ProjectManager")
   createdProjects Project[] @relation("ProjectCreator")
   projectMemberships ProjectMembership[]
+  createdTasks Task[]
   @@map("user")
 }
 
@@ -135,6 +136,10 @@ enum AdminAction {
   milestone_completed
   milestone_cancelled
   milestones_reordered
+  task_created
+  subtask_created
+  task_updated
+  task_cancelled
 }
 
 model AdminActivity {
@@ -145,6 +150,7 @@ model AdminActivity {
   subjectUserId String?
   projectId     String?
   milestoneId   String?
+  taskId        String?
   details       Json
   createdAt     DateTime @default(now())
   actor         User @relation("ActivityActor", fields: [actorId], references: [id], onDelete: Restrict)
@@ -152,6 +158,8 @@ model AdminActivity {
   team          Team? @relation(fields: [teamId], references: [id], onDelete: Restrict)
   project       Project? @relation(fields: [projectId], references: [id], onDelete: Restrict)
   milestone     Milestone? @relation(fields: [milestoneId], references: [id], onDelete: Restrict)
+  task          Task? @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  @@index([taskId, createdAt])
   @@index([projectId, createdAt])
   @@index([teamId, createdAt])
   @@index([subjectUserId, createdAt])
@@ -191,6 +199,7 @@ model Project {
   members     ProjectMembership[]
   milestones  Milestone[]
   activities  AdminActivity[]
+  tasks       Task[]
   @@index([managerId, status])
   @@index([status, targetDate])
   @@map("project")
@@ -223,6 +232,49 @@ model Milestone {
   updatedAt DateTime @updatedAt
   project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
   activities AdminActivity[]
+  tasks Task[]
+  @@unique([id, projectId])
   @@index([projectId, position])
   @@map("milestone")
+}
+
+enum TaskPriority {
+  low
+  medium
+  high
+  critical
+}
+
+enum TaskStatus {
+  open
+  cancelled
+}
+
+model Task {
+  id String @id @default(cuid())
+  projectId String
+  milestoneId String?
+  parentTaskId String?
+  title String
+  description String @default("")
+  priority TaskPriority @default(medium)
+  dueDate DateTime? @db.Date
+  estimatedHours Decimal? @db.Decimal(7, 2)
+  status TaskStatus @default(open)
+  cancellationReason String?
+  creatorId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  milestone Milestone? @relation(fields: [milestoneId, projectId], references: [id, projectId], onDelete: Restrict)
+  parent Task? @relation("Subtasks", fields: [parentTaskId, projectId], references: [id, projectId], onDelete: Restrict)
+  subtasks Task[] @relation("Subtasks")
+  creator User @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  activities AdminActivity[]
+  @@unique([id, projectId])
+  @@index([projectId, status, dueDate])
+  @@index([projectId, priority])
+  @@index([milestoneId, projectId, status])
+  @@index([parentTaskId, projectId, status])
+  @@map("task")
 }

@@ -2,6 +2,11 @@
 import Link from "next/link";
 import type { ProjectView } from "@/lib/projects";
 import {
+  taskActionLabels,
+  priorityLabels,
+  taskStatusLabels,
+} from "@/lib/task-rules";
+import {
   projectStatuses,
   milestoneStatuses,
   statusLabels,
@@ -21,7 +26,13 @@ import {
 } from "./project-fields";
 type Milestone = ProjectView["project"]["milestones"][number];
 const card = "rounded-xl border border-border bg-white p-5 sm:p-6";
-export function ProjectDetail({ data }: { data: ProjectView }) {
+export function ProjectDetail({
+  data,
+  tasks,
+}: {
+  data: ProjectView;
+  tasks?: React.ReactNode;
+}) {
   const { project: p, canManage, canTransfer } = data;
   const { save, pending, feedback } = useProjectSave();
   const mutate = (body: object, message: string) =>
@@ -378,6 +389,7 @@ export function ProjectDetail({ data }: { data: ProjectView }) {
           </form>
         )}
       </section>
+      {tasks}
       <section aria-label="Milestones" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-semibold">Milestones</h2>
@@ -399,7 +411,11 @@ export function ProjectDetail({ data }: { data: ProjectView }) {
           </p>
         )}
         {p.milestones.map((m, index) => (
-          <article key={m.id} className={card}>
+          <article
+            key={m.id}
+            id={`milestone-${m.id}`}
+            className={`${card} scroll-mt-5`}
+          >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="mb-2 text-xs text-muted-foreground">
@@ -414,6 +430,12 @@ export function ProjectDetail({ data }: { data: ProjectView }) {
               Target: {formatCalendarDate(m.targetDate)}
               {isOverdue(m.targetDate, m.status) ? " · Overdue" : ""}
             </p>
+            <Link
+              className="mt-3 inline-block text-sm text-primary underline underline-offset-4"
+              href={`?taskMilestone=${m.id}#tasks`}
+            >
+              View milestone tasks
+            </Link>
             {m.description && (
               <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6">
                 {m.description}
@@ -441,7 +463,7 @@ export function ProjectDetail({ data }: { data: ProjectView }) {
                     aria-label={`Move ${m.name} up`}
                     onClick={() => move(index, -1)}
                   >
-                    Move up
+                    Up
                   </Button>
                   <Button
                     variant="ghost"
@@ -449,7 +471,7 @@ export function ProjectDetail({ data }: { data: ProjectView }) {
                     aria-label={`Move ${m.name} down`}
                     onClick={() => move(index, 1)}
                   >
-                    Move down
+                    Down
                   </Button>
                 </div>
                 <details className="mt-4 border-t border-border pt-4">
@@ -469,7 +491,9 @@ export function ProjectDetail({ data }: { data: ProjectView }) {
           {data.history.map((h) => (
             <li key={h.id} className="border-l-2 border-border pl-4">
               <p className="text-sm font-medium">
-                {projectActionLabels[h.action] ?? h.action}
+                {projectActionLabels[h.action] ??
+                  taskActionLabels[h.action] ??
+                  h.action}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {h.actor.name} ·{" "}
@@ -511,13 +535,19 @@ export function ProjectDetail({ data }: { data: ProjectView }) {
     </div>
   );
 }
-function HistoryDetails({ details: d }: { details: Record<string, unknown> }) {
+export function HistoryDetails({
+  details: d,
+}: {
+  details: Record<string, unknown>;
+}) {
   const previous = d.previous as Record<string, unknown> | null;
   const next = d.next as Record<string, unknown> | null;
   const changed =
     previous && next && !Array.isArray(next)
       ? Object.keys(next).filter(
-          (k) => JSON.stringify(previous[k]) !== JSON.stringify(next[k]),
+          (k) =>
+            k !== "milestoneId" &&
+            JSON.stringify(previous[k]) !== JSON.stringify(next[k]),
         )
       : [];
   return (
@@ -545,12 +575,28 @@ function HistoryDetails({ details: d }: { details: Record<string, unknown> }) {
               required: "Required",
               acceptanceCriteria: "Definition of Done",
               cancellationReason: "Cancellation reason",
+              title: "Title",
+              priority: "Priority",
+              dueDate: "Due date",
+              estimatedHours: "Estimated hours",
+              milestone: "Milestone",
             } as Record<string, string>
           )[k] ?? k}
-          : {String(previous![k] ?? "Not set")} →{" "}
-          {String(next![k] ?? "Not set")}
+          : {historyValue(k, previous![k])} → {historyValue(k, next![k])}
         </p>
       ))}
     </div>
   );
+}
+function historyValue(key: string, value: unknown) {
+  if (value === null || value === undefined) return "Not set";
+  if (key.endsWith("Date")) return formatCalendarDate(String(value));
+  if (key === "priority") return priorityLabels[String(value)] ?? String(value);
+  if (key === "status")
+    return (
+      statusLabels[String(value)] ??
+      taskStatusLabels[String(value)] ??
+      String(value)
+    );
+  return String(value);
 }

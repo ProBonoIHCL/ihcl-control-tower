@@ -6,23 +6,32 @@ import { getDatabase } from "@/lib/db";
 import { getProject } from "@/lib/projects";
 import { AccountError } from "@/lib/access-error";
 import { ProjectDetail } from "@/components/project-detail";
+import { ProjectTasks } from "@/components/project-tasks";
+import { listTasks, taskQuery } from "@/lib/tasks";
 export const metadata = { title: "Project" };
 export default async function ProjectPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ historyPage?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireUser();
   let data;
+  let tasks;
   try {
-    data = await getProject(
-      getDatabase(),
-      await headers(),
-      (await params).id,
-      Number((await searchParams).historyPage) || 1,
-    );
+    const id = (await params).id;
+    const query = await searchParams;
+    const requestHeaders = await headers();
+    [data, tasks] = await Promise.all([
+      getProject(
+        getDatabase(),
+        requestHeaders,
+        id,
+        Number(query.historyPage) || 1,
+      ),
+      listTasks(getDatabase(), requestHeaders, id, taskQuery(query)),
+    ]);
   } catch (error) {
     if (error instanceof AccountError && error.status === 404) notFound();
     throw error;
@@ -35,7 +44,7 @@ export default async function ProjectPage({
       >
         Back to projects
       </Link>
-      <ProjectDetail data={data} />
+      <ProjectDetail data={data} tasks={<ProjectTasks data={tasks} />} />
     </>
   );
 }

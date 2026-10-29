@@ -21,7 +21,7 @@ export const sections = [
     description: "A focused place for your responsibilities and next actions.",
     empty: "Your work, in one place",
     detail:
-      "Assigned tasks, acknowledgements and daily priorities will appear here once task management is available.",
+      "Assigned tasks, acknowledgements and daily priorities will appear here once task assignment is available.",
   },
   {
     href: "/projects",

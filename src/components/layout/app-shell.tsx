@@ -92,7 +92,7 @@ function SidebarNote() {
         checkpoints.
       </p>
       <span className="mt-3 inline-block text-[10px] font-semibold uppercase tracking-[.15em] text-primary">
-        Milestone 04 · Projects & milestones
+        Milestone 05 · Task planning
       </span>
     </div>
   );

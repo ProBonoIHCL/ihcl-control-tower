@@ -11,6 +11,9 @@ export function Field({
   required = false,
   maxLength = 120,
   multiline = false,
+  min,
+  max,
+  step,
 }: {
   label: string;
   name: string;
@@ -19,6 +22,9 @@ export function Field({
   required?: boolean;
   maxLength?: number;
   multiline?: boolean;
+  min?: number;
+  max?: number;
+  step?: number;
 }) {
   const id = useId();
   return (
@@ -42,6 +48,9 @@ export function Field({
           name={name}
           defaultValue={value ?? ""}
           type={type}
+          min={min}
+          max={max}
+          step={step}
           required={required}
           maxLength={maxLength}
         />
@@ -93,7 +102,7 @@ export function useProjectSave() {
     path: string,
     body: unknown,
     success: string,
-    navigate = false,
+    navigate: boolean | "task" = false,
   ) {
     setSaving(true);
     setMessage("");
@@ -118,7 +127,12 @@ export function useProjectSave() {
       }
       setMessage(success);
       startTransition(() => {
-        if (navigate) router.push(`/projects/${result.id}`);
+        if (navigate)
+          router.push(
+            navigate === "task"
+              ? `/projects/${result.projectId}/tasks/${result.id}`
+              : `/projects/${result.id}`,
+          );
         router.refresh();
       });
       return true;

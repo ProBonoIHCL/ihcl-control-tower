@@ -1,6 +1,6 @@
 # IHCL S&S Control Tower
 
-Milestone 04 adds real projects, project memberships, manager transfers and delivery milestones to the authenticated team workspace. Tasks and reporting are not implemented. There are no default or demo accounts, teams or projects in the application database.
+Milestone 05 adds task planning and one-level subtasks to the authenticated project, milestone and team workspace. Assignment, execution, review and reporting are not implemented. There are no default/demo accounts or seeded operational records in the application database.
 
 ## Requirements
 
@@ -35,6 +35,8 @@ Existing M01 installations: keep `.env` and the database volume, add a private r
 Existing M02 installations: keep your database and `.env`, run `npm run db:migrate`, then restart `npm run dev`. Existing ordinary accounts become Employees; existing Better Auth administrators remain Administrators. Do not bootstrap another administrator or reset the database to upgrade.
 
 Existing M03 installations: keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then restart `npm run dev`. The additive M04 migration preserves accounts, teams and history. No project or milestone records are seeded.
+
+Existing M04 installations: keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then restart `npm run dev`. The additive M05 migration preserves all existing records and adds no seed tasks. No database reset is needed.
 
 The Compose project is `ihcl-ss-control-tower`; only its `db` service and persistent named volume are used. PostgreSQL binds to localhost on port **55438**. If that port is occupied, change both `POSTGRES_PORT` and the port in `DATABASE_URL` in `.env` before starting. Passwords containing special URL characters must be encoded in `DATABASE_URL`.
 
@@ -87,7 +89,7 @@ src/components/layout/    Shared shell and responsive navigation
 src/components/ui/        Small shadcn/ui-style component set, Radix drawer
 src/components/           Page header and truthful empty state
 src/lib/                  Auth configuration, account rules, Prisma and validation
-prisma/                   Versioned M01–M04 database migrations
+prisma/                   Versioned M01–M05 database migrations
 scripts/                  Interactive bootstrap and isolated test runners
 tests/unit/               Validation and health-route tests
 tests/integration/        Real PostgreSQL authentication and account tests
@@ -99,7 +101,7 @@ The small existing UI component set now includes an Input, shared password field
 
 ## Database and Git
 
-Prisma 7 uses `prisma.config.ts`, the `prisma-client` generator and the PostgreSQL driver adapter. M02 adds Better Auth's identity/session models; M03 adds Team, TeamMembership, AdminActivity and the non-administrator operational-role enum on User. M04 adds Project, ProjectMembership and Milestone and extends the same activity mechanism. Passwords remain library-managed hashes. No task tables or application seed records are added. Never edit an already applied migration; add a subsequent migration.
+Prisma 7 uses `prisma.config.ts`, the `prisma-client` generator and the PostgreSQL driver adapter. M02 adds Better Auth's identity/session models; M03 adds teams and primary roles; M04 adds projects/milestones; M05 adds Task and extends the same activity mechanism. Passwords remain library-managed hashes. No application seed records are added. Never edit an already applied migration; add a subsequent migration.
 
 `.env`, generated Prisma code, dependency folders, builds and test artifacts are ignored. Docker stores data in a project-specific named volume outside the repository. Keep `.env.example` secret-free. Milestones are reviewed and committed locally. No remote repository is configured.
 
@@ -151,6 +153,20 @@ All three open statuses may transition to each other or close as Completed/Cance
 
 Targets and optional start dates are PostgreSQL calendar `DATE` values, not midnight deadlines. The single organization timezone is configured in `src/lib/project-rules.ts` as `Asia/Kolkata`; activity timestamps are stored as UTC and displayed in IST. A deadline becomes overdue only when that local calendar date has passed. Project and milestone changes retain actor, timestamp, entity references and relevant before/after values. Operational history is visible only through its authorized project; the administrative activity page continues to show only account/team events.
 
-Project lists and history use 25-record pages. Member and Manager pickers are simple active-user lists appropriate for one small department. Browser tests use Chromium desktop/mobile emulation and disposable generated accounts; they never populate the application database. Tasks, dashboards, notifications and project analytics remain outside M04.
+Project lists and history use 25-record pages. Member and Manager pickers are simple active-user lists appropriate for one small department. Browser tests use Chromium desktop/mobile emulation and disposable generated accounts; they never populate the application database. Dashboards, notifications and project analytics remain outside the implemented scope.
 
-See [M02 authentication notes](docs/milestone-02.md), [M03 implementation notes](docs/milestone-03.md) and [M04 implementation notes](docs/milestone-04.md). M03 is committed (`dace4f6`). M04 is committed locally after final verification. M05 has not begun.
+## Task planning and subtasks
+
+Within an accessible project, use **Tasks → Create a task** to set title, description, priority, optional calendar due date, optional estimated hours and an optional milestone. Open a task to edit it, create a subtask or cancel it with a reason. Task routes are `/projects/[id]/tasks/[taskId]`; links return to the project, milestone or parent. Project task lists include roots and subtasks, with text/status/priority/milestone filters, earliest-due or highest-priority sorting, and 25-record pages. Undated tasks sort after dated tasks when sorting by due date. Milestones link to their filtered task list.
+
+Only the currently designated project Manager may create, edit or cancel tasks. Current members and Department Heads may view; Administrators receive no automatic operational access. Permission and membership changes apply on subsequent server requests with existing sessions. Task writes share the project revision and existing transaction lock with project/milestone changes. A stale revision returns a conflict; refresh before retrying.
+
+Subtasks have exactly one parent and cannot have children. Project and parent links cannot be changed after creation. A new subtask defaults to its parent's current milestone; an explicitly selected same-project milestone or **No milestone** overrides that default. Subsequent milestone edits are independent and never cascade to children. Composite foreign keys ensure milestone/parent/project consistency. Cancelled parents cannot receive new subtasks. Cancel open subtasks individually before cancelling their parent; cancellation retains the record and makes it read-only.
+
+Tasks have only **Open** and **Cancelled** states. There is no task completion, assignment, acknowledgement or execution workflow yet. Open tasks block both completion and cancellation of their milestone and project; no closing action silently cancels tasks. The existing required-milestone project-completion rule also remains in force. Cancelled tasks are not reported as delivered work. Projects containing open work therefore cannot complete until the later task-completion workflow exists. Use cancellation only when work is actually withdrawn.
+
+Tasks cannot be created, edited or linked into completed/cancelled milestones. While its project is open, a Manager may explicitly reopen a milestone by saving its status as Planned or In Progress in the existing milestone form; new task planning is then allowed. Completed/cancelled projects themselves remain read-only and cannot be reopened. Task cancellation cannot be undone in M05.
+
+Titles are required (maximum 160 characters); descriptions allow 5,000 characters. Estimates are optional positive decimal hours, up to 10,000 with two decimal places, and remain separate from actual work time. Due dates follow the same `Asia/Kolkata` calendar policy as M04; only Open tasks become overdue after their local due date ends. History records creation, subtask creation, one combined event for changed fields (including priority/deadline/estimate/milestone), and cancellation with reason. No-op saves add no duplicate activity. Tasks and task history are retained; no delete endpoint is exposed.
+
+See [M02 authentication notes](docs/milestone-02.md), [M03 implementation notes](docs/milestone-03.md), [M04 implementation notes](docs/milestone-04.md) and [M05 implementation notes](docs/milestone-05.md). M04 is committed (`a2e8371`). M05 is committed locally after final verification. M06 has not begun.

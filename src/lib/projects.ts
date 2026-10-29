@@ -32,7 +32,7 @@ type JsonDates<T> = T extends Date
     : T extends object
       ? { [K in keyof T]: JsonDates<T[K]> }
       : T;
-function serialize<T>(value: T): JsonDates<T> {
+export function serialize<T>(value: T): JsonDates<T> {
   // DTOs contain only explicitly selected public fields; JSON normalizes dates.
   return JSON.parse(JSON.stringify(value));
 }
@@ -141,6 +141,20 @@ export async function getProject(
 }
 export type ProjectView = Awaited<ReturnType<typeof getProject>>;
 export type ProjectList = Awaited<ReturnType<typeof listProjects>>;
+
+// Shared by task reads and writes; project membership remains the access boundary.
+export async function authorizeProject(
+  db: Database,
+  headers: Headers,
+  id: string,
+) {
+  const actor = await authorizeRequest(db, headers);
+  const project = await db.project.findFirst({
+    where: { id, ...scope(actor) },
+  });
+  if (!project) throw new AccountError(404, "Project not found.");
+  return { actor, project };
+}
 
 async function eligibleManager(db: Database, id: string) {
   const manager = await db.user.findUnique({ where: { id } });
@@ -283,6 +297,14 @@ export async function mutateProject(
           throw new AccountError(409, "The project already has that status.");
         await eligibleManager(tx, project.managerId);
         if (
+          (data.status === "completed" || data.status === "cancelled") &&
+          (await tx.task.count({ where: { projectId: id, status: "open" } }))
+        )
+          throw new AccountError(
+            409,
+            "Open tasks prevent project closure. Cancel them explicitly; task completion is not available yet.",
+          );
+        if (
           data.status === "completed" &&
           (await tx.milestone.count({
             where: {
@@ -394,6 +416,18 @@ export async function mutateProject(
           : null;
         if (data.milestoneId && !previous)
           throw new AccountError(404, "Milestone not found.");
+        if (
+          previous &&
+          (data.milestone.status === "completed" ||
+            data.milestone.status === "cancelled") &&
+          (await tx.task.count({
+            where: { projectId: id, milestoneId: previous.id, status: "open" },
+          }))
+        )
+          throw new AccountError(
+            409,
+            "Open tasks prevent milestone closure. Cancel them explicitly; task completion is not available yet.",
+          );
         const fields = {
           ...data.milestone,
           cancellationReason:
