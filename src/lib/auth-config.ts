@@ -6,7 +6,7 @@ import type { PrismaClient, Prisma } from "../generated/prisma/client";
 import { readAuthEnvironment } from "./auth-environment";
 
 const access = createAccessControl({
-  user: ["create", "list", "ban", "set-password"],
+  user: ["create", "list", "ban", "set-password", "set-role"],
   session: ["revoke"],
 } as const);
 
@@ -23,6 +23,16 @@ export function createAuth(
     baseURL: env.BETTER_AUTH_URL,
     trustedOrigins: [env.BETTER_AUTH_URL],
     database: prismaAdapter(database, { provider: "postgresql" }),
+    user: {
+      additionalFields: {
+        operationalRole: {
+          type: ["employee", "manager", "department_head"],
+          required: true,
+          defaultValue: "employee",
+          input: false,
+        },
+      },
+    },
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,
@@ -54,7 +64,7 @@ export function createAuth(
         ac: access,
         roles: {
           admin: access.newRole({
-            user: ["create", "list", "ban", "set-password"],
+            user: ["create", "list", "ban", "set-password", "set-role"],
             session: ["revoke"],
           }),
           user: access.newRole({ user: [], session: [] }),

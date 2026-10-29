@@ -1,6 +1,6 @@
 # IHCL S&S Control Tower
 
-Milestone 02 adds Better Auth email/password authentication and administrator-managed user accounts to the M01 responsive application shell. Business features and business roles are not implemented. There are no default or demo accounts in the application database.
+Milestone 03 adds practical teams, primary operational roles, profiles and administrative history to the M02 authenticated application. Projects, tasks and project permissions are not implemented. There are no default or demo accounts or teams in the application database.
 
 ## Requirements
 
@@ -31,6 +31,8 @@ Open <http://localhost:3000>. Use the exact origin configured in `BETTER_AUTH_UR
 `auth:bootstrap` runs only in an interactive local terminal. Enter the real administrator's name, email and a unique 12–128 character passphrase twice. Password input is masked, never printed and hashed by Better Auth. The command refuses to run if any administrator exists, including a disabled one; it never overwrites an account or promotes an existing email. Concurrent attempts are serialized in PostgreSQL. Do not pass credentials on the command line or place them in scripts. Skip this command after the initial setup.
 
 Existing M01 installations: keep `.env` and the database volume, add a private random `BETTER_AUTH_SECRET` (at least 32 characters) and `BETTER_AUTH_URL=http://localhost:3000`, then run `npm install`, `npm run db:migrate`, `npm run auth:bootstrap`, and restart the development server. The old baseline is preserved.
+
+Existing M02 installations: keep your database and `.env`, run `npm run db:migrate`, then restart `npm run dev`. Existing ordinary accounts become Employees; existing Better Auth administrators remain Administrators. Do not bootstrap another administrator or reset the database to upgrade.
 
 The Compose project is `ihcl-ss-control-tower`; only its `db` service and persistent named volume are used. PostgreSQL binds to localhost on port **55438**. If that port is occupied, change both `POSTGRES_PORT` and the port in `DATABASE_URL` in `.env` before starting. Passwords containing special URL characters must be encoded in `DATABASE_URL`.
 
@@ -95,7 +97,7 @@ The small existing UI component set now includes an Input, shared password field
 
 ## Database and Git
 
-Prisma 7 uses `prisma.config.ts`, the `prisma-client` generator and the PostgreSQL driver adapter. M02 adds Better Auth's User, Session, Account, Verification and database rate-limit models. Passwords are library-managed hashes. No business tables or application seed records are added. Never edit an already applied migration; add a subsequent migration.
+Prisma 7 uses `prisma.config.ts`, the `prisma-client` generator and the PostgreSQL driver adapter. M02 adds Better Auth's identity/session models; M03 adds Team, TeamMembership, AdminActivity and the non-administrator operational-role enum on User. Passwords remain library-managed hashes. No project/task tables or application seed records are added. Never edit an already applied migration; add a subsequent migration.
 
 `.env`, generated Prisma code, dependency folders, builds and test artifacts are ignored. Docker stores data in a project-specific named volume outside the repository. Keep `.env.example` secret-free. Milestones are reviewed and committed locally. No remote repository is configured.
 
@@ -110,10 +112,29 @@ Signed-in users can change their own password at `/settings/password`; the curre
 ## Local and production security
 
 - Better Auth 1.7.14 handles hashing, database sessions, cookie signing and its normal origin/CSRF protections. Application mutation APIs additionally require the configured origin and JSON requests. Sessions expire after seven days, with normal library refresh behavior; cookie caching is disabled so revocation is checked against PostgreSQL.
-- Public signup is disabled. Only sign-in, sign-out, session retrieval and password change are mounted on the auth HTTP handler. Admin operations use separately authorized application APIs; impersonation, deletion, public recovery and role-changing endpoints are not exposed. Only `admin` and `user` account types exist.
+- Public signup is disabled. Only sign-in, sign-out, session retrieval and password change are mounted on the auth HTTP handler. Admin operations use separately authorized application APIs. Impersonation, deletion, public recovery and the raw Better Auth role endpoint are not exposed. Better Auth still uses only `admin` and `user` identity capabilities; operational roles are managed through the administrator-only application workflow described below.
 - Session cookies are HttpOnly and SameSite=Lax. Local localhost HTTP uses non-Secure cookies; configure an HTTPS `BETTER_AUTH_URL` for deployment to enable Secure cookies. Remote HTTP origins, placeholder secrets and weak secrets are rejected. Supply production secrets through the deployment's private secret store.
 - Login allows ten attempts per minute per connecting IP, stored in PostgreSQL and enabled locally as well as in production. Deploy behind a trusted proxy that overwrites `X-Real-IP`, blocks direct origin access and terminates HTTPS. Client-supplied IP headers must not be trusted by the deployment. Rate limiting is a basic abuse control, not a substitute for corporate access policy.
 - Private responses disable caching. Sign-out navigates out of the private application, and restored browser pages revalidate. APIs independently check database-backed sessions and privileges.
 - Production deployment must comply with IHCL's IT authentication, MFA/SSO, hosting, credential-delivery and recovery policies. Password-only local authentication is not a claim of corporate production approval. SSO and MFA integration are outside M02.
 
-See [M02 implementation notes](docs/milestone-02.md). M03 has not begun.
+## Teams, primary roles and directories
+
+Open **Settings → Manage teams** (`/settings/teams`) to create, edit, deactivate or reactivate teams and add/remove members. A person can belong to multiple teams. Deactivation retains the team's ID, existing memberships and activity references. Names are unique after whitespace/case normalization and remain reserved for inactive teams; reuse or reactivate the existing team instead of creating a second identity for it.
+
+**Settings → Manage user accounts** also shows roles and memberships, with role/team filters. New accounts start as Employees. Select a role and save it through the administrator-only workflow. The last active administrator cannot be demoted or disabled. Role changes apply on subsequent server requests, including requests using existing session cookies.
+
+| Primary role    | Current account and directory access                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| Employee        | Own workspace, profile and memberships; read-only directory of their teams                       |
+| Manager         | Employee capabilities; future project management still requires an actual project assignment     |
+| Department Head | Own workspace/profile and a department-wide read-only team directory; no identity administration |
+| Administrator   | Existing Better Auth account/session administration plus role, team and membership management    |
+
+The Administrator primary role is derived from Better Auth's existing `admin` capability. The operational-role column stores Employee, Manager or Department Head for non-administrators; it is not a second administrator flag. One role-update workflow changes the relevant fields atomically. Administrative capability does not grant future project approval or deliverable authority.
+
+`/team` now shows the permitted directory, including retained inactive teams. Directory members expose names and role labels, not email addresses or account-recovery details; disabled members are omitted from non-administrator views. **My profile** (`/settings/profile`) shows your own name, email, role and memberships. Only administrators see management links. Central server-side authorization independently checks every privileged API using current database roles and account status.
+
+**Administrative activity** (`/settings/activity`) is administrator-only and records team creation/edits/status changes, membership additions/removals and role changes. Each entry retains actor, affected entity and timestamp, with previous/new values for role/team changes. Records are written in the same transaction as the change. Times are displayed in IST. This is a small operational history, not a configurable audit platform.
+
+See [M02 authentication notes](docs/milestone-02.md) and [M03 implementation notes](docs/milestone-03.md). M03 changes are left uncommitted for review; M04 has not begun.

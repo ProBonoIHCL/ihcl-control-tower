@@ -35,7 +35,7 @@ export const sections = [
     href: "/team",
     title: "Team",
     icon: Users,
-    description: "Connect people with the work they own.",
+    description: "Find your teams and the people you work with.",
     empty: "Better coordination starts here",
     detail:
       "People, teams and responsibilities will appear here once team management is available.",

@@ -21,6 +21,10 @@ model User {
   banExpires    DateTime?
   sessions      Session[]
   accounts      Account[]
+  operationalRole OperationalRole @default(employee)
+  memberships TeamMembership[]
+  performedActivities AdminActivity[] @relation("ActivityActor")
+  affectedActivities AdminActivity[] @relation("ActivitySubject")
   @@map("user")
 }
 
@@ -76,4 +80,62 @@ model RateLimit {
   count       Int
   lastRequest BigInt
   @@map("rateLimit")
+}
+
+enum OperationalRole {
+  employee
+  manager
+  department_head
+}
+
+model Team {
+  id          String @id @default(cuid())
+  name        String
+  nameKey     String @unique
+  description String?
+  active      Boolean @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  members     TeamMembership[]
+  activities  AdminActivity[]
+  @@index([active, name])
+  @@map("team")
+}
+
+model TeamMembership {
+  teamId    String
+  userId    String
+  createdAt DateTime @default(now())
+  team      Team @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  user      User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  @@id([teamId, userId])
+  @@index([userId])
+  @@map("teamMembership")
+}
+
+enum AdminAction {
+  team_created
+  team_updated
+  team_deactivated
+  team_reactivated
+  member_added
+  member_removed
+  role_changed
+}
+
+model AdminActivity {
+  id            String @id @default(cuid())
+  actorId       String
+  action        AdminAction
+  teamId        String?
+  subjectUserId String?
+  details       Json
+  createdAt     DateTime @default(now())
+  actor         User @relation("ActivityActor", fields: [actorId], references: [id], onDelete: Restrict)
+  subjectUser   User? @relation("ActivitySubject", fields: [subjectUserId], references: [id], onDelete: Restrict)
+  team          Team? @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  @@index([teamId, createdAt])
+  @@index([subjectUserId, createdAt])
+  @@index([createdAt])
+  @@map("adminActivity")
 }

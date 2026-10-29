@@ -19,6 +19,16 @@ export function privateJson(body: unknown, status = 200) {
 }
 
 export function accountFailure(error: unknown) {
+  if (
+    typeof error === "object" &&
+    error &&
+    "code" in error &&
+    error.code === "P2002"
+  )
+    return privateJson(
+      { error: "That team name or membership already exists." },
+      409,
+    );
   if (error instanceof AccountError)
     return privateJson({ error: error.message }, error.status);
   if (error instanceof SyntaxError)

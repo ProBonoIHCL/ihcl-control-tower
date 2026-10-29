@@ -5,8 +5,14 @@ import { DropdownMenu } from "radix-ui";
 import { UserRound, ChevronDown } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
+import { hasPermission, primaryRole, roleLabels } from "@/lib/roles";
 
-export type ShellUser = { name: string; email: string; role: string };
+export type ShellUser = {
+  name: string;
+  email: string;
+  role: string;
+  operationalRole: string;
+};
 
 export function AccountMenu({ user }: { user: ShellUser }) {
   const [error, setError] = useState("");
@@ -60,16 +66,29 @@ export function AccountMenu({ user }: { user: ShellUser }) {
                 {user.email}
               </span>
               <span className="mt-1 block text-xs text-muted-foreground">
-                {user.role === "admin" ? "Administrator" : "User"}
+                {roleLabels[primaryRole(user)]}
               </span>
             </DropdownMenu.Label>
             <DropdownMenu.Separator className="my-1 h-px bg-border" />
             <DropdownMenu.Item asChild className={itemClass}>
+              <Link href="/settings/profile">My profile</Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item asChild className={itemClass}>
               <Link href="/settings/password">Change password</Link>
             </DropdownMenu.Item>
-            {user.role === "admin" && (
+            {hasPermission(user, "accounts:manage") && (
               <DropdownMenu.Item asChild className={itemClass}>
                 <Link href="/settings/users">Manage users</Link>
+              </DropdownMenu.Item>
+            )}
+            {hasPermission(user, "teams:manage") && (
+              <DropdownMenu.Item asChild className={itemClass}>
+                <Link href="/settings/teams">Manage teams</Link>
+              </DropdownMenu.Item>
+            )}
+            {hasPermission(user, "activity:read") && (
+              <DropdownMenu.Item asChild className={itemClass}>
+                <Link href="/settings/activity">Administrative activity</Link>
               </DropdownMenu.Item>
             )}
             <DropdownMenu.Item

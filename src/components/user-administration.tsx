@@ -4,25 +4,24 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PasswordField } from "@/components/password-field";
-
-type UserRow = {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  banned: boolean;
-};
+import { Select } from "@/components/ui/select";
+import { applicationRoles, primaryRole, roleLabels } from "@/lib/roles";
+import type { AdminUserRow } from "@/lib/directory";
 
 export function UserAdministration({
   currentId,
   initialUsers,
   initialHasMore,
+  teams,
 }: {
   currentId: string;
-  initialUsers: UserRow[];
+  initialUsers: AdminUserRow[];
   initialHasMore: boolean;
+  teams: { id: string; name: string; active: boolean }[];
 }) {
-  const [users, setUsers] = useState<UserRow[]>(initialUsers);
+  const [users, setUsers] = useState<AdminUserRow[]>(initialUsers);
+  const [roleFilter, setRoleFilter] = useState("");
+  const [teamFilter, setTeamFilter] = useState("");
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loading, setLoading] = useState(false);
@@ -32,7 +31,12 @@ export function UserAdministration({
   async function load(pageNumber = page) {
     setLoading(true);
     try {
-      const response = await fetch(`/api/users?page=${pageNumber}`, {
+      const search = new URLSearchParams({
+        page: String(pageNumber),
+        role: roleFilter,
+        team: teamFilter,
+      });
+      const response = await fetch(`/api/users?${search}`, {
         cache: "no-store",
       });
       if (response.status === 401) {
@@ -164,6 +168,59 @@ export function UserAdministration({
           {message}
         </p>
       )}
+      <form
+        aria-label="Filter users"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void load(1);
+        }}
+        className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-white p-5"
+      >
+        <div className="min-w-40 flex-1">
+          <label
+            htmlFor="roleFilter"
+            className="mb-2 block text-xs font-medium"
+          >
+            Filter by role
+          </label>
+          <Select
+            id="roleFilter"
+            value={roleFilter}
+            onChange={(event) => setRoleFilter(event.target.value)}
+          >
+            <option value="">All roles</option>
+            {applicationRoles.map((role) => (
+              <option key={role} value={role}>
+                {roleLabels[role]}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="min-w-40 flex-1">
+          <label
+            htmlFor="teamFilter"
+            className="mb-2 block text-xs font-medium"
+          >
+            Filter by team
+          </label>
+          <Select
+            id="teamFilter"
+            value={teamFilter}
+            onChange={(event) => setTeamFilter(event.target.value)}
+          >
+            <option value="">All teams</option>
+            {teams.map((team) => (
+              <option key={team.id} value={team.id}>
+                {team.name}
+                {team.active ? "" : " (inactive)"}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <Button type="submit" variant="outline" disabled={pending || loading}>
+          Apply filters
+        </Button>
+      </form>
       <section aria-label="User accounts" className="space-y-3">
         {loading ? (
           <p role="status" className="p-4 text-sm text-muted-foreground">
@@ -185,9 +242,7 @@ export function UserAdministration({
                     {user.email}
                   </p>
                   <div className="mt-3 flex gap-2">
-                    <Badge>
-                      {user.role === "admin" ? "Administrator" : "User"}
-                    </Badge>
+                    <Badge>{roleLabels[primaryRole(user)]}</Badge>
                     <Badge>{user.banned ? "Disabled" : "Active"}</Badge>
                   </div>
                 </div>
@@ -230,6 +285,134 @@ export function UserAdministration({
                   </Button>
                 </div>
               </div>
+              <div className="mt-5 grid gap-5 border-t border-border pt-5 md:grid-cols-2">
+                <form
+                  aria-label={`Update role for ${user.email}`}
+                  className="space-y-3"
+                  onSubmit={async (event) => {
+                    event.preventDefault();
+                    const role = new FormData(event.currentTarget).get("role");
+                    if (await save(`/api/users/${user.id}/role`, { role })) {
+                      if (user.id === currentId)
+                        window.location.replace("/settings/profile");
+                      else setMessage("Role updated.");
+                    }
+                  }}
+                >
+                  <label
+                    htmlFor={`role-${user.id}`}
+                    className="block text-xs font-medium"
+                  >
+                    Operational role
+                  </label>
+                  <Select
+                    key={primaryRole(user)}
+                    id={`role-${user.id}`}
+                    name="role"
+                    defaultValue={primaryRole(user)}
+                    disabled={pending}
+                  >
+                    {applicationRoles.map((role) => (
+                      <option key={role} value={role}>
+                        {roleLabels[role]}
+                      </option>
+                    ))}
+                  </Select>
+                  <Button variant="outline" type="submit" disabled={pending}>
+                    Save role
+                  </Button>
+                </form>
+                <div className="space-y-3">
+                  <p className="text-xs font-medium">Team memberships</p>
+                  {user.memberships.length === 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      No team memberships.
+                    </p>
+                  )}
+                  <ul className="space-y-2">
+                    {user.memberships.map(({ team }) => (
+                      <li
+                        key={team.id}
+                        className="flex items-center justify-between gap-3 text-xs"
+                      >
+                        <span className="min-w-0 break-words">
+                          {team.name}
+                          {team.active ? "" : " (inactive)"}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          disabled={pending}
+                          aria-label={`Remove ${user.email} from ${team.name}`}
+                          onClick={async () => {
+                            if (
+                              await save(`/api/teams/${team.id}/members`, {
+                                action: "remove",
+                                userId: user.id,
+                              })
+                            )
+                              setMessage("Membership removed.");
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                  <form
+                    aria-label={`Add team for ${user.email}`}
+                    className="flex flex-wrap gap-2"
+                    onSubmit={async (event) => {
+                      event.preventDefault();
+                      const teamId = new FormData(event.currentTarget).get(
+                        "teamId",
+                      );
+                      if (
+                        await save(`/api/teams/${teamId}/members`, {
+                          action: "add",
+                          userId: user.id,
+                        })
+                      )
+                        setMessage("Membership added.");
+                    }}
+                  >
+                    <label htmlFor={`team-${user.id}`} className="sr-only">
+                      Add team for {user.email}
+                    </label>
+                    <Select
+                      id={`team-${user.id}`}
+                      name="teamId"
+                      className="min-w-36 flex-1"
+                      defaultValue=""
+                      required
+                      disabled={pending || user.banned}
+                    >
+                      <option value="" disabled>
+                        Select an active team
+                      </option>
+                      {teams
+                        .filter(
+                          (team) =>
+                            team.active &&
+                            !user.memberships.some(
+                              (membership) => membership.team.id === team.id,
+                            ),
+                        )
+                        .map((team) => (
+                          <option key={team.id} value={team.id}>
+                            {team.name}
+                          </option>
+                        ))}
+                    </Select>
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      disabled={pending || user.banned}
+                    >
+                      Add team
+                    </Button>
+                  </form>
+                </div>
+              </div>
               {resetId === user.id && (
                 <form
                   onSubmit={(event) => void reset(event, user.id)}
@@ -263,6 +446,11 @@ export function UserAdministration({
           ))
         )}
       </section>
+      {!loading && users.length === 0 && (
+        <p className="rounded-xl border border-border bg-white p-6 text-sm text-muted-foreground">
+          No accounts match these filters.
+        </p>
+      )}
       <div className="flex items-center justify-between gap-3">
         <Button
           variant="outline"

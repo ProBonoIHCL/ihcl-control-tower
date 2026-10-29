@@ -1,15 +1,9 @@
 import type { PrismaClient } from "../generated/prisma/client";
 import { createAuth } from "./auth-config";
 import { createUserSchema, accountActionSchema } from "./auth-validation";
-
-export class AccountError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+import { AccountError } from "./access-error";
+import { authorizeRequest } from "./authorization";
+export { AccountError } from "./access-error";
 
 // Account administration is serialized so simultaneous requests cannot remove
 // the final active administrator or race the initial bootstrap.
@@ -48,14 +42,7 @@ export async function administerAccount(
     async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(72819002)`;
       const auth = createAuth(tx);
-      const session = await auth.api.getSession({
-        headers,
-        query: { disableCookieCache: true },
-      });
-      if (!session || session.user.banned)
-        throw new AccountError(401, "Sign in to continue.");
-      if (session.user.role !== "admin")
-        throw new AccountError(403, "Administrator access required.");
+      const actor = await authorizeRequest(tx, headers, "accounts:manage");
       if (operation.kind === "create") {
         const data = createUserSchema.safeParse(operation.input);
         if (!data.success)
@@ -87,7 +74,7 @@ export async function administerAccount(
             409,
             "The last active administrator cannot be disabled.",
           );
-        if (target.id === session.user.id)
+        if (target.id === actor.id)
           throw new AccountError(409, "You cannot disable your own account.");
         await auth.api.banUser({
           headers,

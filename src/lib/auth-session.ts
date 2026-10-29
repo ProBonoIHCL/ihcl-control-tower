@@ -1,13 +1,23 @@
 import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getAuth } from "@/lib/auth";
+import { getDatabase } from "@/lib/db";
+import { authorizeRequest } from "@/lib/authorization";
+import { AccountError } from "@/lib/access-error";
+import { hasPermission, type Permission } from "@/lib/roles";
 
 export async function requireUser() {
-  const session = await getAuth().api.getSession({
-    headers: await headers(),
-    query: { disableCookieCache: true },
-  });
-  if (!session || session.user.banned) redirect("/login");
-  return session.user;
+  try {
+    return await authorizeRequest(getDatabase(), await headers());
+  } catch (error) {
+    if (error instanceof AccountError && error.status === 401)
+      redirect("/login");
+    throw error;
+  }
+}
+
+export async function requirePagePermission(permission: Permission) {
+  const user = await requireUser();
+  if (!hasPermission(user, permission)) redirect("/settings");
+  return user;
 }

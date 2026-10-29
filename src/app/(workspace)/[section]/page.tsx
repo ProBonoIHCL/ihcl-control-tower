@@ -6,6 +6,10 @@ import { notFound } from "next/navigation";
 import { sections } from "@/lib/navigation";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { hasPermission } from "@/lib/roles";
+import { getDatabase } from "@/lib/db";
+import { listTeams } from "@/lib/directory";
+import { TeamDirectory } from "@/components/team-directory";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -43,7 +47,21 @@ export default async function SectionPage({
         title={item.title}
         description={item.description}
       />
-      {section === "settings" ? (
+      {section === "team" ? (
+        <>
+          <p className="mb-5 text-sm text-muted-foreground">
+            {hasPermission(user, "directory:all")
+              ? "Department directory. Member contact details remain private."
+              : "Your teams and their members. Other teams are not included in your directory."}
+          </p>
+          {hasPermission(user, "teams:manage") && (
+            <Button asChild className="mb-5">
+              <Link href="/settings/teams">Manage teams</Link>
+            </Button>
+          )}
+          <TeamDirectory teams={await listTeams(getDatabase(), user)} />
+        </>
+      ) : section === "settings" ? (
         <div className="rounded-xl border border-border bg-white p-6">
           <h2 className="text-lg font-semibold">Your account</h2>
           <p className="mt-2 break-words text-sm text-muted-foreground">
@@ -51,11 +69,24 @@ export default async function SectionPage({
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Button asChild variant="outline">
+              <Link href="/settings/profile">My profile</Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href="/settings/password">Change password</Link>
             </Button>
-            {user.role === "admin" && (
+            {hasPermission(user, "accounts:manage") && (
               <Button asChild>
                 <Link href="/settings/users">Manage user accounts</Link>
+              </Button>
+            )}
+            {hasPermission(user, "teams:manage") && (
+              <Button asChild variant="outline">
+                <Link href="/settings/teams">Manage teams</Link>
+              </Button>
+            )}
+            {hasPermission(user, "activity:read") && (
+              <Button asChild variant="outline">
+                <Link href="/settings/activity">Administrative activity</Link>
               </Button>
             )}
           </div>
@@ -67,9 +98,12 @@ export default async function SectionPage({
           icon={item.icon}
         />
       )}
-      <p className="my-6 text-center text-xs text-muted-foreground">
-        You are viewing the Milestone 01 application shell.
-      </p>
+      {section !== "team" && section !== "settings" && (
+        <p className="my-6 text-center text-xs text-muted-foreground">
+          Work management features will become available in subsequent
+          milestones.
+        </p>
+      )}
     </>
   );
 }
