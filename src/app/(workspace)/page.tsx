@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireUser } from "@/lib/auth-session";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -14,7 +15,8 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { sections } from "@/lib/navigation";
 
-export default function Home() {
+export default async function Home() {
+  await requireUser();
   return (
     <>
       <PageHeader

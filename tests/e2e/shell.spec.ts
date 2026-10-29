@@ -10,6 +10,22 @@ const routes = [
   ["/settings", "Settings"],
 ];
 
+// M01 shell assertions are preserved; authenticated access is now their
+// prerequisite. Accounts exist only in the disposable test database.
+test.beforeEach(async ({ page }, testInfo) => {
+  const response = await page.request.post("/api/auth/sign-in/email", {
+    headers: {
+      origin: "http://127.0.0.1:3100",
+      "x-real-ip": `192.0.2.${testInfo.project.name === "desktop" ? 30 : 31}`,
+    },
+    data: {
+      email: process.env.E2E_USER_EMAIL,
+      password: process.env.E2E_PASSWORD,
+    },
+  });
+  expect(response.status()).toBe(200);
+});
+
 test("all primary routes render, fit the viewport and have no detected accessibility violations", async ({
   page,
 }) => {
@@ -77,7 +93,7 @@ test("mobile drawer supports keyboard dismissal, focus return and close button",
 test("database unavailability returns a truthful, minimal 503", async ({
   request,
 }) => {
-  const response = await request.get("/api/health");
+  const response = await request.get("http://127.0.0.1:3101/api/health");
   expect(response.status()).toBe(503);
   expect(await response.json()).toEqual({ status: "unavailable" });
   expect(response.headers()["cache-control"]).toBe("no-store");

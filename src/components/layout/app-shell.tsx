@@ -14,6 +14,7 @@ import { sections } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { AccountMenu, type ShellUser } from "@/components/account-menu";
 import {
   Sheet,
   SheetContent,
@@ -89,10 +90,17 @@ function SidebarNote() {
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  user,
+}: {
+  children: React.ReactNode;
+  user: ShellUser;
+}) {
   const pathname = usePathname();
   const title =
-    sections.find((section) => section.href === pathname)?.title ?? "Page";
+    sections.find((section) => section.href === pathname)?.title ??
+    (pathname.startsWith("/settings") ? "Settings" : "Page");
   const [open, setOpen] = useState(false);
   return (
     <div className="min-h-dvh">
@@ -158,13 +166,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="font-medium">{title}</span>
             </div>
           </div>
-          <Badge className="shrink-0 text-[10px] sm:text-xs">
-            <span
-              className="size-1.5 rounded-full bg-primary"
-              aria-hidden="true"
-            />
-            Foundation preview
-          </Badge>
+          <div className="flex items-center gap-3">
+            <Badge className="shrink-0 text-[10px] sm:text-xs">
+              <span
+                className="size-1.5 rounded-full bg-primary"
+                aria-hidden="true"
+              />
+              Foundation preview
+            </Badge>
+            <AccountMenu user={user} />
+          </div>
         </header>
         <main
           id="main-content"

@@ -4,6 +4,17 @@ const config: NextConfig = {
   poweredByHeader: false,
   async headers() {
     return [
+      ...[
+        "/",
+        "/my-work",
+        "/projects",
+        "/team",
+        "/reports",
+        "/settings/:path*",
+      ].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "no-store, private" }],
+      })),
       {
         source: "/(.*)",
         headers: [

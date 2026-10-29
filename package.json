@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=24.0.0"
   },
   "scripts": {
     "dev": "next dev",
@@ -15,17 +15,22 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test:e2e": "node --env-file=.env --import tsx scripts/run-auth-tests.ts browser",
     "test:db": "node --env-file=.env --import tsx scripts/check-database.ts",
     "db:up": "docker compose up -d --wait",
     "db:stop": "docker compose stop",
     "db:migrate": "prisma migrate deploy",
     "db:generate": "prisma generate",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "auth:bootstrap": "tsx scripts/bootstrap-admin.ts",
+    "test:auth": "node --env-file=.env --import tsx scripts/run-auth-tests.ts integration"
   },
   "dependencies": {
+    "@better-auth/prisma-adapter": "^1.7.14",
+    "@inquirer/prompts": "^8.7.5",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "better-auth": "^1.7.14",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dotenv": "^18.0.9",

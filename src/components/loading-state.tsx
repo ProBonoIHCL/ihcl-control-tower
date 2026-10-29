@@ -1,4 +1,4 @@
-export default function Loading() {
+export default function LoadingState() {
   return (
     <div
       role="status"

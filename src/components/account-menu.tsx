@@ -1,0 +1,98 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { DropdownMenu } from "radix-ui";
+import { UserRound, ChevronDown } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
+import { Button } from "@/components/ui/button";
+
+export type ShellUser = { name: string; email: string; role: string };
+
+export function AccountMenu({ user }: { user: ShellUser }) {
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    const revalidate = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pageshow", revalidate);
+    return () => window.removeEventListener("pageshow", revalidate);
+  }, []);
+  async function signOut() {
+    setPending(true);
+    setError("");
+    try {
+      const result = await authClient.signOut();
+      if (result.error) throw new Error();
+      window.location.replace("/login");
+    } catch {
+      setError("Unable to sign out. Please try again.");
+      setPending(false);
+    }
+  }
+  const itemClass =
+    "flex min-h-11 cursor-pointer items-center rounded-md px-3 text-sm outline-none focus:bg-muted";
+  return (
+    <div>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger asChild>
+          <Button
+            variant="outline"
+            aria-label={`Account menu for ${user.name}`}
+            className="max-w-48 px-3"
+          >
+            <UserRound aria-hidden="true" />
+            <span className="hidden truncate sm:inline">{user.name}</span>
+            <ChevronDown className="hidden sm:block" aria-hidden="true" />
+          </Button>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content
+            align="end"
+            sideOffset={8}
+            className="z-50 w-[min(300px,calc(100vw-32px))] rounded-xl border border-border bg-white p-2 shadow-lg"
+          >
+            <DropdownMenu.Label className="px-3 py-3">
+              <span className="block truncate text-sm font-semibold">
+                {user.name}
+              </span>
+              <span className="mt-1 block break-all text-xs text-muted-foreground">
+                {user.email}
+              </span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                {user.role === "admin" ? "Administrator" : "User"}
+              </span>
+            </DropdownMenu.Label>
+            <DropdownMenu.Separator className="my-1 h-px bg-border" />
+            <DropdownMenu.Item asChild className={itemClass}>
+              <Link href="/settings/password">Change password</Link>
+            </DropdownMenu.Item>
+            {user.role === "admin" && (
+              <DropdownMenu.Item asChild className={itemClass}>
+                <Link href="/settings/users">Manage users</Link>
+              </DropdownMenu.Item>
+            )}
+            <DropdownMenu.Item
+              disabled={pending}
+              onSelect={(event) => {
+                event.preventDefault();
+                void signOut();
+              }}
+              className={itemClass}
+            >
+              {pending ? "Signing out…" : "Sign out"}
+            </DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+      {error && (
+        <p
+          role="alert"
+          className="absolute right-4 top-20 rounded-lg border bg-white p-3 text-xs text-red-700"
+        >
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

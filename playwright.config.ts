@@ -14,15 +14,31 @@ export default defineConfig({
       use: { ...devices["iPhone 13"], defaultBrowserType: "chromium" },
     },
   ],
-  webServer: {
-    command: "npm run start -- --hostname 127.0.0.1 --port 3100",
-    url: "http://127.0.0.1:3100",
-    reuseExistingServer: false,
-    timeout: 60000,
-    // Browser tests never connect to a real or production database.
-    env: {
-      DATABASE_URL: "postgresql://test:test@127.0.0.1:1/unavailable",
-      NEXT_TELEMETRY_DISABLED: "1",
+  webServer: [
+    {
+      command: "npm run start -- --hostname 127.0.0.1 --port 3100",
+      url: "http://127.0.0.1:3100/login",
+      reuseExistingServer: false,
+      timeout: 60000,
+      // The npm runner creates and removes an isolated PostgreSQL test database.
+      env: {
+        DATABASE_URL: process.env.DATABASE_URL!,
+        BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET!,
+        BETTER_AUTH_URL: "http://127.0.0.1:3100",
+        NEXT_TELEMETRY_DISABLED: "1",
+      },
     },
-  },
+    {
+      command:
+        "node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3101",
+      url: "http://127.0.0.1:3101/login",
+      reuseExistingServer: false,
+      env: {
+        DATABASE_URL: "postgresql://test:test@127.0.0.1:1/unavailable",
+        BETTER_AUTH_URL: "http://127.0.0.1:3101",
+        BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET!,
+        NEXT_TELEMETRY_DISABLED: "1",
+      },
+    },
+  ],
 });
