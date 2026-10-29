@@ -1,0 +1,102 @@
+import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+const routes = [
+  ["/", "Welcome to your Control Tower"],
+  ["/my-work", "My Work"],
+  ["/projects", "Projects"],
+  ["/team", "Team"],
+  ["/reports", "Reports"],
+  ["/settings", "Settings"],
+];
+
+test("all primary routes render, fit the viewport and have no detected accessibility violations", async ({
+  page,
+}) => {
+  for (const [route, title] of routes) {
+    const response = await page.goto(route);
+    expect(response?.status()).toBe(200);
+    await expect(
+      page.getByRole("heading", { name: title, exact: true, level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByText("Foundation preview")).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(results.violations, `Accessibility on ${route}`).toEqual([]);
+  }
+});
+
+test("navigation works and the active section is identified", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/");
+  if (isMobile)
+    await page.getByRole("button", { name: "Open navigation" }).click();
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  await navigation.getByRole("link", { name: "Projects", exact: true }).click();
+  await expect(page).toHaveURL("/projects");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Projects" }),
+  ).toBeVisible();
+  if (isMobile) {
+    await expect(page.getByRole("dialog")).not.toBeVisible();
+    await page.getByRole("button", { name: "Open navigation" }).click();
+  }
+  await expect(
+    page
+      .getByRole("navigation")
+      .getByRole("link", { name: "Projects", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
+test("mobile drawer supports keyboard dismissal, focus return and close button", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Mobile-only drawer");
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "Open navigation" });
+  await trigger.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await page.getByRole("button", { name: "Close navigation" }).click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+});
+
+test("database unavailability returns a truthful, minimal 503", async ({
+  request,
+}) => {
+  const response = await request.get("/api/health");
+  expect(response.status()).toBe(503);
+  expect(await response.json()).toEqual({ status: "unavailable" });
+  expect(response.headers()["cache-control"]).toBe("no-store");
+});
+
+test("unknown pages return 404", async ({ page }) => {
+  expect((await page.goto("/not-a-workspace-section"))?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { name: "Page not found" }),
+  ).toBeVisible();
+});
+
+test("home navigation cards lead to truthful empty states", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Explore your workspace" }).click();
+  await expect(page).toHaveURL("/my-work");
+  await expect(page.getByText("Planned for a later milestone")).toBeVisible();
+  await page.getByRole("link", { name: "Back to home" }).click();
+  await expect(page).toHaveURL("/");
+});

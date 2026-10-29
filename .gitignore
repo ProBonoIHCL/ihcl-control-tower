@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+src/generated/
+*.tsbuildinfo
+# Next.js regenerates these local helper files.
+/next-env.d.ts
+/AGENTS.md
+.env*
+!.env.example
+.docker-local/
+*.log
+.DS_Store
+Thumbs.db
