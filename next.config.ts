@@ -7,7 +7,7 @@ const config: NextConfig = {
       ...[
         "/",
         "/my-work",
-        "/projects",
+        "/projects/:path*",
         "/team",
         "/reports",
         "/settings/:path*",

@@ -77,6 +77,24 @@ try {
         password: process.env.E2E_PASSWORD,
       },
     });
+    for (const [key, name, role] of [
+      ["E2E_MANAGER_EMAIL", "Test Manager", "manager"],
+      ["E2E_OTHER_MANAGER_EMAIL", "Transfer Manager", "manager"],
+      ["E2E_HEAD_EMAIL", "Test Department Head", "department_head"],
+    ] as const) {
+      process.env[key] = `${key.toLowerCase()}@control-tower.test`;
+      const result = await createAuth(db).api.createUser({
+        body: {
+          name,
+          email: process.env[key]!,
+          password: process.env.E2E_PASSWORD,
+        },
+      });
+      await db.user.update({
+        where: { id: result.user.id },
+        data: { operationalRole: role },
+      });
+    }
   }
   process.exitCode = await run(
     mode === "browser"

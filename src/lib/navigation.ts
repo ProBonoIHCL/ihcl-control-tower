@@ -28,8 +28,6 @@ export const sections = [
     title: "Projects",
     icon: FolderKanban,
     description: "Bring work, milestones and delivery into focus.",
-    empty: "A clear view of every project",
-    detail: "Projects will appear here once project management is available.",
   },
   {
     href: "/team",

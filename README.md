@@ -1,6 +1,6 @@
 # IHCL S&S Control Tower
 
-Milestone 03 adds practical teams, primary operational roles, profiles and administrative history to the M02 authenticated application. Projects, tasks and project permissions are not implemented. There are no default or demo accounts or teams in the application database.
+Milestone 04 adds real projects, project memberships, manager transfers and delivery milestones to the authenticated team workspace. Tasks and reporting are not implemented. There are no default or demo accounts, teams or projects in the application database.
 
 ## Requirements
 
@@ -33,6 +33,8 @@ Open <http://localhost:3000>. Use the exact origin configured in `BETTER_AUTH_UR
 Existing M01 installations: keep `.env` and the database volume, add a private random `BETTER_AUTH_SECRET` (at least 32 characters) and `BETTER_AUTH_URL=http://localhost:3000`, then run `npm install`, `npm run db:migrate`, `npm run auth:bootstrap`, and restart the development server. The old baseline is preserved.
 
 Existing M02 installations: keep your database and `.env`, run `npm run db:migrate`, then restart `npm run dev`. Existing ordinary accounts become Employees; existing Better Auth administrators remain Administrators. Do not bootstrap another administrator or reset the database to upgrade.
+
+Existing M03 installations: keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then restart `npm run dev`. The additive M04 migration preserves accounts, teams and history. No project or milestone records are seeded.
 
 The Compose project is `ihcl-ss-control-tower`; only its `db` service and persistent named volume are used. PostgreSQL binds to localhost on port **55438**. If that port is occupied, change both `POSTGRES_PORT` and the port in `DATABASE_URL` in `.env` before starting. Passwords containing special URL characters must be encoded in `DATABASE_URL`.
 
@@ -85,7 +87,7 @@ src/components/layout/    Shared shell and responsive navigation
 src/components/ui/        Small shadcn/ui-style component set, Radix drawer
 src/components/           Page header and truthful empty state
 src/lib/                  Auth configuration, account rules, Prisma and validation
-prisma/                   M01 baseline and M02 authentication migration
+prisma/                   Versioned M01–M04 database migrations
 scripts/                  Interactive bootstrap and isolated test runners
 tests/unit/               Validation and health-route tests
 tests/integration/        Real PostgreSQL authentication and account tests
@@ -97,7 +99,7 @@ The small existing UI component set now includes an Input, shared password field
 
 ## Database and Git
 
-Prisma 7 uses `prisma.config.ts`, the `prisma-client` generator and the PostgreSQL driver adapter. M02 adds Better Auth's identity/session models; M03 adds Team, TeamMembership, AdminActivity and the non-administrator operational-role enum on User. Passwords remain library-managed hashes. No project/task tables or application seed records are added. Never edit an already applied migration; add a subsequent migration.
+Prisma 7 uses `prisma.config.ts`, the `prisma-client` generator and the PostgreSQL driver adapter. M02 adds Better Auth's identity/session models; M03 adds Team, TeamMembership, AdminActivity and the non-administrator operational-role enum on User. M04 adds Project, ProjectMembership and Milestone and extends the same activity mechanism. Passwords remain library-managed hashes. No task tables or application seed records are added. Never edit an already applied migration; add a subsequent migration.
 
 `.env`, generated Prisma code, dependency folders, builds and test artifacts are ignored. Docker stores data in a project-specific named volume outside the repository. Keep `.env.example` secret-free. Milestones are reviewed and committed locally. No remote repository is configured.
 
@@ -127,14 +129,28 @@ Open **Settings → Manage teams** (`/settings/teams`) to create, edit, deactiva
 | Primary role    | Current account and directory access                                                             |
 | --------------- | ------------------------------------------------------------------------------------------------ |
 | Employee        | Own workspace, profile and memberships; read-only directory of their teams                       |
-| Manager         | Employee capabilities; future project management still requires an actual project assignment     |
+| Manager         | Employee capabilities; creates projects and manages only projects assigned to them as manager    |
 | Department Head | Own workspace/profile and a department-wide read-only team directory; no identity administration |
 | Administrator   | Existing Better Auth account/session administration plus role, team and membership management    |
 
-The Administrator primary role is derived from Better Auth's existing `admin` capability. The operational-role column stores Employee, Manager or Department Head for non-administrators; it is not a second administrator flag. One role-update workflow changes the relevant fields atomically. Administrative capability does not grant future project approval or deliverable authority.
+The Administrator primary role is derived from Better Auth's existing `admin` capability. The operational-role column stores Employee, Manager or Department Head for non-administrators; it is not a second administrator flag. One role-update workflow changes the relevant fields atomically. Administrative capability does not grant project management or deliverable authority.
 
 `/team` now shows the permitted directory, including retained inactive teams. Directory members expose names and role labels, not email addresses or account-recovery details; disabled members are omitted from non-administrator views. **My profile** (`/settings/profile`) shows your own name, email, role and memberships. Only administrators see management links. Central server-side authorization independently checks every privileged API using current database roles and account status.
 
 **Administrative activity** (`/settings/activity`) is administrator-only and records team creation/edits/status changes, membership additions/removals and role changes. Each entry retains actor, affected entity and timestamp, with previous/new values for role/team changes. Records are written in the same transaction as the change. Times are displayed in IST. This is a small operational history, not a configurable audit platform.
 
-See [M02 authentication notes](docs/milestone-02.md) and [M03 implementation notes](docs/milestone-03.md). M03 changes are left uncommitted for review; M04 has not begun.
+## Projects and delivery milestones
+
+Open `/projects` to search and filter projects you can access. Managers can create projects and become their initial project manager. Department Heads can create projects under any active user with the Manager role, view all departmental projects and transfer management. They cannot edit unrelated project details, memberships or milestones. Administrators have no automatic operational access; an explicitly assigned Administrator may view a project as a read-only member. Employees and Managers can view projects where they are current members. Team membership never implies project access.
+
+Within `/projects/[id]`, the designated Manager can edit the project, manage members, transfer management, and create, edit, reorder, complete or cancel milestones. Transfers immediately change editing authority, add the incoming Manager to membership and retain the previous Manager as a read-only member. A Department Head may also transfer management. Removing a member revokes access on the next request while retaining their historical membership and attributed events. No directory view exposes account email addresses to project members.
+
+Every open project (Planned, Active, On Hold) requires an active Manager. Account deactivation and role changes are blocked until their open projects have been transferred to another eligible Manager. Requests share the existing short administrative transaction lock; a project revision also rejects stale edits and conflicting transfers. Refresh after a conflict to use the latest records.
+
+All three open statuses may transition to each other or close as Completed/Cancelled. Completed and Cancelled projects are permanently read-only in this milestone; reopening is not supported. Completing a project requires every **required** milestone to be Completed. An optional milestone may remain unfinished, and completion never updates milestone statuses implicitly. Cancelled milestones never count as delivered; a cancelled required milestone blocks completion until explicitly restored/completed or changed to optional with an attributed history entry. Project cancellation requires each open milestone to be explicitly completed or cancelled first. Milestone cancellation requires a reason. Managers may revise milestone statuses while the parent project remains open.
+
+Targets and optional start dates are PostgreSQL calendar `DATE` values, not midnight deadlines. The single organization timezone is configured in `src/lib/project-rules.ts` as `Asia/Kolkata`; activity timestamps are stored as UTC and displayed in IST. A deadline becomes overdue only when that local calendar date has passed. Project and milestone changes retain actor, timestamp, entity references and relevant before/after values. Operational history is visible only through its authorized project; the administrative activity page continues to show only account/team events.
+
+Project lists and history use 25-record pages. Member and Manager pickers are simple active-user lists appropriate for one small department. Browser tests use Chromium desktop/mobile emulation and disposable generated accounts; they never populate the application database. Tasks, dashboards, notifications and project analytics remain outside M04.
+
+See [M02 authentication notes](docs/milestone-02.md), [M03 implementation notes](docs/milestone-03.md) and [M04 implementation notes](docs/milestone-04.md). M03 is committed (`dace4f6`). M04 is committed locally after final verification. M05 has not begun.

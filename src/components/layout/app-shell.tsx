@@ -53,15 +53,23 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
           key={href}
           href={href}
           onClick={onNavigate}
-          aria-current={pathname === href ? "page" : undefined}
+          aria-current={
+            pathname === href ||
+            (href !== "/" && pathname.startsWith(`${href}/`))
+              ? "page"
+              : undefined
+          }
           className={cn(
             "group flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-            pathname === href && "bg-accent text-primary hover:bg-accent",
+            (pathname === href ||
+              (href !== "/" && pathname.startsWith(`${href}/`))) &&
+              "bg-accent text-primary hover:bg-accent",
           )}
         >
           <Icon className="size-[18px]" aria-hidden="true" />
           {title}
-          {pathname === href && (
+          {(pathname === href ||
+            (href !== "/" && pathname.startsWith(`${href}/`))) && (
             <span
               aria-hidden="true"
               className="ml-auto size-1.5 rounded-full bg-primary"
@@ -80,11 +88,11 @@ function SidebarNote() {
         A foundation for better work
       </p>
       <p className="mt-2 text-xs leading-5 text-muted-foreground">
-        Your workspace is taking shape. Operational features arrive in the next
-        milestones.
+        Define projects, connect the right people and track delivery
+        checkpoints.
       </p>
       <span className="mt-3 inline-block text-[10px] font-semibold uppercase tracking-[.15em] text-primary">
-        Milestone 01 · Application shell
+        Milestone 04 · Projects & milestones
       </span>
     </div>
   );
@@ -100,7 +108,11 @@ export function AppShell({
   const pathname = usePathname();
   const title =
     sections.find((section) => section.href === pathname)?.title ??
-    (pathname.startsWith("/settings") ? "Settings" : "Page");
+    (pathname.startsWith("/settings")
+      ? "Settings"
+      : pathname.startsWith("/projects/")
+        ? "Projects"
+        : "Page");
   const [open, setOpen] = useState(false);
   return (
     <div className="min-h-dvh">

@@ -25,6 +25,7 @@ export default async function ActivityPage({
     Math.min(100000, Math.floor(Number((await searchParams).page) || 1)),
   );
   const rows = await getDatabase().adminActivity.findMany({
+    where: { projectId: null },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip: (page - 1) * 25,
     take: 26,
@@ -54,7 +55,7 @@ export default async function ActivityPage({
               className="rounded-xl border border-border bg-white p-5"
             >
               <h2 className="break-words text-sm font-semibold">
-                {labels[row.action]}
+                {labels[row.action as keyof typeof labels]}
                 {row.team ? ` · ${row.team.name}` : ""}
                 {row.subjectUser ? ` · ${row.subjectUser.name}` : ""}
               </h2>

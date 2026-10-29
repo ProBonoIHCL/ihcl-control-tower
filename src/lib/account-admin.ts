@@ -3,6 +3,7 @@ import { createAuth } from "./auth-config";
 import { createUserSchema, accountActionSchema } from "./auth-validation";
 import { AccountError } from "./access-error";
 import { authorizeRequest } from "./authorization";
+import { requireManagerTransfer } from "./projects";
 export { AccountError } from "./access-error";
 
 // Account administration is serialized so simultaneous requests cannot remove
@@ -64,6 +65,7 @@ export async function administerAccount(
       });
       if (!target) throw new AccountError(404, "Account not found.");
       if (data.data.action === "disable") {
+        await requireManagerTransfer(tx, target.id);
         if (
           target.role === "admin" &&
           !target.banned &&

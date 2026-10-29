@@ -3,6 +3,7 @@ import { authorizeRequest } from "./authorization";
 import { AccountError } from "./access-error";
 import { createAuth } from "./auth-config";
 import { primaryRole } from "./roles";
+import { requireManagerTransfer } from "./projects";
 import {
   teamSchema,
   membershipSchema,
@@ -136,6 +137,8 @@ export async function changeOperationalRole(
       const previousRole = primaryRole(target);
       const nextRole = parsed.data.role;
       if (previousRole === nextRole) return { id: userId };
+      if (previousRole === "manager" && nextRole !== "manager")
+        await requireManagerTransfer(tx, userId);
       if (
         target.role === "admin" &&
         !target.banned &&
