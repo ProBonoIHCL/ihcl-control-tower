@@ -4,15 +4,25 @@ import { authorizeProject, serialize } from "./projects";
 import { isClosed, isProjectManager } from "./project-rules";
 import { AccountError } from "./access-error";
 import { createTaskSchema, updateTaskSchema } from "./task-validation";
-import { taskPriorities, taskStatuses } from "./task-rules";
+import {
+  taskPriorities,
+  taskStatuses,
+  isTaskTerminal,
+  unfinishedTaskStatuses,
+} from "./task-rules";
 import { assignmentPeople, assignmentSnapshot } from "./assignment-data";
 import { assignmentCandidates } from "./assignments";
-import { clearAssignment, actionOwnerId } from "./assignment-rules";
+import {
+  clearAssignment,
+  taskActionOwner,
+  eligibleOperationalUser,
+} from "./assignment-rules";
+import { invalidateSubmission } from "./submissions";
 
 const taskInclude = {
   ...assignmentPeople,
   milestone: { select: { id: true, name: true, status: true } },
-  parent: { select: { id: true, title: true } },
+  parent: { select: { id: true, title: true, status: true } },
   creator: { select: { id: true, name: true } },
   _count: { select: { subtasks: true } },
 } as const;
@@ -76,7 +86,7 @@ export async function listTasks(
         }
       : {}),
     ...(taskStatuses.includes(query.taskStatus as never)
-      ? { status: query.taskStatus as "open" | "cancelled" }
+      ? { status: query.taskStatus as (typeof taskStatuses)[number] }
       : {}),
     ...(taskPriorities.includes(query.taskPriority as never)
       ? { priority: query.taskPriority as (typeof taskPriorities)[number] }
@@ -125,12 +135,7 @@ export async function listTasks(
     canManage: isProjectManager(actor, project) && !isClosed(project.status),
     tasks: rows.slice(0, 25).map((row) => ({
       ...dto(row),
-      actionOwner:
-        actionOwnerId(row, project.managerId) === project.managerId
-          ? manager
-          : actionOwnerId(row, project.managerId)
-            ? row.assignee
-            : null,
+      actionOwner: taskActionOwner(row, manager),
     })),
     milestones,
     query,
@@ -145,6 +150,7 @@ export async function getTask(
   projectId: string,
   id: string,
   historyPage = 1,
+  submissionPage = 1,
 ) {
   const { actor, project } = await authorizeProject(db, headers, projectId);
   const task = await db.task.findFirst({
@@ -175,6 +181,37 @@ export async function getTask(
     where: { id: project.managerId },
     select: { id: true, name: true },
   });
+  const submissionsPage = Math.max(
+    1,
+    Math.min(100000, Math.floor(submissionPage) || 1),
+  );
+  const submissionInclude = {
+    author: { select: { id: true, name: true } },
+    reviewer: { select: { id: true, name: true } },
+    reviewedBy: { select: { id: true, name: true } },
+  } as const;
+  const submissions = await db.taskSubmission.findMany({
+    where: { taskId: id },
+    include: submissionInclude,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: (submissionsPage - 1) * 25,
+    take: 26,
+  });
+  const currentSubmission = await db.taskSubmission.findFirst({
+    where: { taskId: id, decision: null, invalidatedAt: null },
+    select: { id: true },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+  const actionable =
+    !isClosed(project.status) &&
+    (!task.milestone || !isClosed(task.milestone.status));
+  const canExecute =
+    actionable &&
+    task.assignmentStatus === "accepted" &&
+    task.assigneeId === actor.id &&
+    eligibleOperationalUser(actor) &&
+    !!task.reviewerId &&
+    !isTaskTerminal(task.status);
   return {
     project: serialize({
       id: project.id,
@@ -188,20 +225,10 @@ export async function getTask(
         ...task,
         subtasks: task.subtasks.map((row) => ({
           ...dto(row),
-          actionOwner:
-            actionOwnerId(row, project.managerId) === project.managerId
-              ? manager
-              : actionOwnerId(row, project.managerId)
-                ? row.assignee
-                : null,
+          actionOwner: taskActionOwner(row, manager),
         })),
       }),
-      actionOwner:
-        actionOwnerId(task, project.managerId) === project.managerId
-          ? manager
-          : actionOwnerId(task, project.managerId)
-            ? task.assignee
-            : null,
+      actionOwner: taskActionOwner(task, manager),
     },
     canAcknowledge:
       task.status === "open" &&
@@ -211,15 +238,30 @@ export async function getTask(
     candidates:
       isProjectManager(actor, project) &&
       !isClosed(project.status) &&
-      task.status === "open"
+      !isTaskTerminal(task.status)
         ? await assignmentCandidates(db, projectId)
         : [],
     milestones,
     canManage:
       isProjectManager(actor, project) &&
       !isClosed(project.status) &&
-      task.status === "open" &&
+      !isTaskTerminal(task.status) &&
       (!task.milestone || !isClosed(task.milestone.status)),
+    canExecute,
+    canReview:
+      actionable &&
+      task.status === "in_review" &&
+      task.reviewerId === actor.id &&
+      eligibleOperationalUser(actor),
+    canReopen:
+      actionable &&
+      task.status === "completed" &&
+      (!task.parent || !isTaskTerminal(task.parent.status)) &&
+      isProjectManager(actor, project),
+    submissions: serialize(submissions.slice(0, 25)),
+    submissionPage: submissionsPage,
+    hasMoreSubmissions: submissions.length > 25,
+    currentSubmissionId: currentSubmission?.id ?? null,
     history: serialize(rows.slice(0, 25)),
     historyPage: page,
     hasMoreHistory: rows.length > 25,
@@ -287,8 +329,11 @@ export async function saveTask(
           })
         : null;
       if (id && !previous) throw new AccountError(404, "Task not found.");
-      if (previous?.status === "cancelled")
-        throw new AccountError(409, "Cancelled tasks are read-only.");
+      if (previous && isTaskTerminal(previous.status))
+        throw new AccountError(
+          409,
+          "Completed and Cancelled tasks are read-only. Reopen Completed work explicitly first.",
+        );
       if (previous?.milestone && isClosed(previous.milestone.status))
         throw new AccountError(
           409,
@@ -315,7 +360,11 @@ export async function saveTask(
         if (!previous) throw new AccountError(404, "Task not found.");
         if (
           await tx.task.count({
-            where: { projectId, parentTaskId: previous.id, status: "open" },
+            where: {
+              projectId,
+              parentTaskId: previous.id,
+              status: { in: [...unfinishedTaskStatuses] },
+            },
           })
         )
           throw new AccountError(
@@ -330,6 +379,11 @@ export async function saveTask(
             ...clearAssignment,
           },
         });
+        await invalidateSubmission(
+          tx,
+          task.id,
+          `Task cancelled: ${data.reason}`,
+        );
         action = "task_cancelled";
         details = {
           name: task.title,
@@ -360,10 +414,10 @@ export async function saveTask(
               409,
               "Subtasks cannot have their own subtasks.",
             );
-          if (parent.status !== "open")
+          if (isTaskTerminal(parent.status))
             throw new AccountError(
               409,
-              "Cancelled parents cannot receive subtasks.",
+              "Completed or Cancelled parents cannot receive subtasks.",
             );
         }
         const milestoneId =

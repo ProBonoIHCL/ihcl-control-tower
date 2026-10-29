@@ -6,6 +6,7 @@ import {
   taskStatuses,
   priorityLabels,
   taskStatusLabels,
+  taskDisplayStatus,
   isTaskOverdue,
 } from "@/lib/task-rules";
 import { formatCalendarDate } from "@/lib/project-rules";
@@ -39,7 +40,7 @@ export function TaskRows({
             </h3>
             <div className="flex flex-wrap gap-2">
               <Badge>{priorityLabels[t.priority]}</Badge>
-              <Badge>{taskStatusLabels[t.status]}</Badge>
+              <Badge>{taskDisplayStatus(t)}</Badge>
               <Badge>{assignmentLabels[t.assignmentStatus]}</Badge>
               {t.parentTaskId && <Badge>Subtask</Badge>}
               {isTaskOverdue(t.dueDate, t.status) && <Badge>Overdue</Badge>}

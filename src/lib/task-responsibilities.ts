@@ -2,6 +2,8 @@ import type { Database } from "./authorization";
 import { AccountError } from "./access-error";
 import { assignmentPeople, assignmentSnapshot } from "./assignment-data";
 import { clearAssignment } from "./assignment-rules";
+import { unfinishedTaskStatuses } from "./task-rules";
+import { invalidateSubmission } from "./submissions";
 
 export async function requireResponsibilitiesResolved(
   db: Database,
@@ -10,7 +12,7 @@ export async function requireResponsibilitiesResolved(
 ) {
   const rows = await db.task.findMany({
     where: {
-      status: "open",
+      status: { in: [...unfinishedTaskStatuses] },
       assignmentStatus: { not: "unassigned" },
       ...(projectId ? { projectId } : {}),
       OR: [{ assigneeId: userId }, { reviewerId: userId }],
@@ -92,17 +94,28 @@ export async function emergencyResolveResponsibilities(
   }
   const tasks = await db.task.findMany({
     where: {
-      status: "open",
+      status: { in: [...unfinishedTaskStatuses] },
       assignmentStatus: { not: "unassigned" },
       OR: [{ assigneeId: userId }, { reviewerId: userId }],
     },
     include: assignmentPeople,
   });
   for (const task of tasks) {
+    const keepAssignee =
+      task.assigneeId !== userId && task.assignmentStatus === "accepted";
     const next = await db.task.update({
       where: { id: task.id },
-      data: clearAssignment,
+      data: keepAssignee
+        ? { reviewerId: null }
+        : { ...clearAssignment, status: "open" },
+      include: assignmentPeople,
     });
+    if (!keepAssignee)
+      await invalidateSubmission(
+        db,
+        task.id,
+        `Emergency assignee/reviewer removal: ${reason}`,
+      );
     await db.project.update({
       where: { id: task.projectId },
       data: { version: { increment: 1 } },
@@ -112,7 +125,7 @@ export async function emergencyResolveResponsibilities(
         actorId,
         projectId: task.projectId,
         taskId: task.id,
-        action: "assignment_returned",
+        action: keepAssignee ? "reviewer_unavailable" : "assignment_returned",
         details: {
           name: task.title,
           previous: assignmentSnapshot(task),

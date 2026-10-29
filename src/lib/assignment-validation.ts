@@ -8,6 +8,7 @@ export const assignmentSchema = z.discriminatedUnion("action", [
       version,
       assigneeId: id,
       reviewerId: id.optional(),
+      reason: z.string().trim().min(1).max(1000).optional(),
     })
     .strict(),
   z.object({ action: z.literal("reviewer"), version, reviewerId: id }).strict(),

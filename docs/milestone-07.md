@@ -1,0 +1,59 @@
+# Milestone 07 — Task lifecycle, progress updates and reviews
+
+Started from committed M06 (`d29d1aa70f2f3455eaa4eb184a5fe6058adaa59f`) and a clean working tree. Reviewed README, M01–M06 notes, installed Next.js Route Handler guidance, Prisma, task/assignment services, authorization, account and membership guards, activity history and reusable UI. Baseline lint, TypeScript, 26 unit tests and 78 PostgreSQL integration tests passed. No dependencies, permission framework or authentication system were added.
+
+## Lifecycle and ownership
+
+TaskStatus now supports Open → In Progress → In Review → Completed, or In Review → Changes Requested → In Progress → In Review. Assignment acceptance remains separate; accepted Open work displays Ready to Start without a redundant database state. Start/Resume are lifecycle events, never work sessions. Only the current accepted assignee can start, post progress, resume or submit. Every command validates the current database-backed account, project membership, operational eligibility and current assignee/reviewer. The named reviewer alone can decide the latest active submission; self-review and skipped transitions are rejected.
+
+The shared ownership helper now returns the named reviewer during In Review and nobody for Completed/Cancelled work. Otherwise Unassigned/Rejected belongs to the current project Manager, and accepted/pending work belongs to the employee. Accepted work with an unavailable reviewer routes to the Manager for explicit resolution. The accountable owner remains the assignee throughout execution/review. Lists, detail pages and My Work use these shared rules; current action ownership is never freely editable or stored redundantly.
+
+## Database and immutable history
+
+Additive migration `20261029101500_task_lifecycle` expands TaskStatus, adds nullable Task.completedAt, extends AdminAction and adds TaskSubmission with restrictive references to task, author, original reviewer and actual decision actor. Each submission stores note, optional URL, server time and its single optional decision/feedback/time. Pending-review invalidation records withdrawal time/reason without overwriting content or attributing a decision. An index supports task submission history. SQL checks enforce accepted assignments for execution states, completion timestamps, assignment-state consistency, distinct submitter/reviewers, nonempty notes and coherent review/invalidation fields. Existing migrations and valid assignments remain unchanged; no reset or seed is used.
+
+Progress notes reuse AdminActivity's immutable task/actor/timestamp record with action task_progress and a validated note. This already provides all required ProgressUpdate fields, so no duplicate note table or second audit system is added. Notes allow 1–3,000 trimmed characters. Submissions and review notes allow 5,000; changes requests require a meaningful note. Submission content, past reviews and progress have no edit/delete API. Original and replacement reviewer attribution remain distinct.
+
+POST `/api/projects/[id]/tasks/[taskId]/lifecycle` accepts strict, origin/JSON-checked commands. Lifecycle mutation, submission/decision, history and project revision commit in the existing shared advisory transaction. Review requests include the specific active submission ID and expected project revision. Concurrent conflicting decisions, assignment changes, parent approvals, child creation, reopening and project closure cannot silently overwrite one another. Submission history is paginated at 25 rows, with a separately selected active review independent of the history page.
+
+Deliverable URLs allow only HTTP(S), with no embedded credentials and at most 2,048 characters. They are validated again before rendering as external links with noopener/noreferrer and no referrer. React renders notes as text; external content is never fetched or executed.
+
+## Assignment, eligibility and emergency resolution
+
+Reassigning active In Progress/In Review/Changes Requested work requires a reason, resets execution to Open and assignment to Pending Acceptance, and withdraws any pending review. A replacement must accept and explicitly start; no execution is inherited silently. Progress and every earlier submission/decision remain accessible. Reviewer-only changes preserve assignment acceptance and lifecycle; the current named reviewer gains authority while the previous reviewer loses it immediately.
+
+Normal membership removal, account disabling and role changes to read-only roles are blocked for unfinished assignee/reviewer responsibilities. Existing-session authorization is rechecked on every request. Emergency disabling still revokes all sessions. If the target is the assignee, outstanding work returns Open/Unassigned and pending review is withdrawn. If only an accepted task's reviewer is disabled, the assignee and execution/submission remain intact, the reviewer is cleared, and the project Manager receives the next action. The UI explains that a new eligible reviewer must be selected; if none exists, add an eligible Employee/Manager project member. Pending/rejected assignments with unavailable reviewers return to Unassigned. Open-project Manager replacement still requires an active eligible Manager, atomically with membership, transfer, resolution and disabling. Historical references remain retained even for disabled accounts.
+
+Department Heads retain departmental read-only access; Administrators gain no automatic operational authority. Reviewer eligibility continues M06's Employee/Manager primary-role policy. Routine role/team/account administration and last-active-Administrator safeguards remain unchanged.
+
+## Completion, reopening and cancellation
+
+Approval records actual completion time and clears current action ownership while preserving accountable owner and all review records. Parent approval is blocked by any unfinished non-cancelled direct child. Completing a child never auto-completes a parent. All non-cancelled tasks are required for their linked milestone in this MVP; there is no optional-task flag. Unfinished work blocks both milestone/project completion and cancellation, and required milestones still gate project completion. Cancelled tasks never count as delivered work.
+
+Completed tasks are read-only until the designated project Manager reopens them with a reason. Reopening clears only the current completion timestamp. If both old assignee and reviewer remain eligible, acceptance remains; otherwise the task becomes Unassigned for a fresh acknowledged assignment. Previous approvals/submissions remain intact. A Completed parent must be reopened before its child; Cancelled parents cannot be reopened. Closed milestones require explicit reopening via M04 before task actions. Completed/Cancelled projects are never reopened automatically.
+
+Cancellation remains reasoned, Manager-only and child-safe. Completed children may remain as delivered history; unfinished children must be completed or explicitly cancelled first. Cancellation preserves notes/submissions/reviews, withdraws pending review, clears current assignment/action fields according to M06 and prevents further execution/review. No task is deleted.
+
+## Pages and components
+
+Task detail gains Work and review actions, actual completion date and paginated Submission history with original content, reviewer feedback and withdrawal explanations. Progress appears in the existing Task history. Whose Court and project task rows show the expanded lifecycle and Ready to Start label. Forms reuse existing Field, Button, pending feedback and responsive components. Manager forms explain reasoned active-work reassignment and reviewer resolution.
+
+`/my-work` and `/api/my-work` now add Ready to Start, In Progress, Changes Requested and Awaiting Review groups alongside the existing private Pending Assignments list. Each group is scoped to the current assignee or named reviewer, active account and current project membership, with 25-record pages and links to the task's valid actions. This is not the complete employee dashboard. Existing pending acknowledgement controls and API fields remain compatible.
+
+## Verification and limits
+
+Unit coverage includes all workflow ownership states, reviewer-resolution fallback, Ready to Start, overdue calculations, meaningful notes/reasons, stale request validation and unsafe URLs. PostgreSQL coverage includes the full revision cycle, persistent attribution, named-reviewer/self-review restrictions, duplicate decisions, active reassignment, emergency reviewer/assignee removal, old-session denial, historical reviewer replacement, parent/subtask completion, milestone/project closure in every unfinished state, reopening and cancellation, My Work isolation and concurrency races. Existing M01–M06 suites remain included.
+
+The Playwright journey assigns, accepts, starts, posts progress, submits, requests changes, resumes, resubmits, approves and reopens while checking real ownership, My Work groups, history, read-only employee controls, accessibility and responsive overflow on desktop/mobile. All test identities live only in disposable databases.
+
+Final verification on 29 October 2026: lint, TypeScript, formatting and production build pass. All 30 unit tests, 96 real-PostgreSQL integration tests and 29 browser tests pass. One desktop execution of the mobile-only drawer case is intentionally skipped. Completed-task/review screenshots were reviewed on desktop/mobile; automated accessibility and overflow checks pass. Existing M06 browser assertions now scope pending cards to their group because accepted work correctly remains visible in Ready to Start. URL validation tests caught and fixed malformed-URL refinement throwing instead of returning a validation failure.
+
+All seven migrations are applied, with matching repository checksums and no schema drift. A separate disposable upgrade probe applied M07 to a populated M06 schema and verified that accepted task fields, assignee, reviewer, acknowledgement timestamps and user/project references are preserved exactly. Live SQL and real HTTP 200/503 health checks pass. The development server was restarted with the generated M07 client; its health endpoint returns 200, unauthenticated My Work redirects and the API denies access with 401.
+
+The final audit identifies only the 34 M07 source, migration, test and documentation files. Private environment values, generated files, browser artifacts and database/test records are excluded. The application database retains its one existing account and no operational fixtures, including zero submissions. All disposable databases were removed. No remote exists.
+
+The shared project revision can require refresh after an unrelated project change. Emergency disabling a project Manager requires an eligible replacement. Browser coverage uses Chromium desktop/mobile emulation. No time records, timers, blockers, notifications, dashboards, multi-stage approval or M08 functionality are implemented.
+
+The complete verification suite was rerun before the approved local M07 commit. Submission, approval and changes-requested writes share one transaction for task state, submission/decision, history and project revision; action ownership derives from that committed state. Duplicate/concurrent review decisions, self-approval and unauthorized review are rejected. Reviewer-ineligibility resolution, reasoned active-work reassignment and parent/milestone/project closure safeguards remain effective. Start Work writes only lifecycle state/history and creates no actual work-time records. All seven migration checksums match and the live schema has no drift. Only audited M07 files are included in the local commit.
+
+M07 is committed locally after final verification. No remote or push is created. M08 has not begun.

@@ -195,7 +195,7 @@ test("Manager plans tasks and subtasks while closure and member permissions stay
       .getByRole("button", { name: "Update status", exact: true })
       .click();
     await expect(page.getByRole("main").getByRole("alert")).toContainText(
-      "Open tasks prevent project closure",
+      "Open tasks or other unfinished work prevent project closure",
     );
     await page
       .getByText("Edit milestone Briefing approved", { exact: true })
@@ -211,7 +211,7 @@ test("Manager plans tasks and subtasks while closure and member permissions stay
       .getByRole("button", { name: "Save milestone", exact: true })
       .click();
     await expect(page.getByRole("main").getByRole("alert")).toContainText(
-      "Open tasks prevent milestone closure",
+      "Open tasks or other unfinished work prevent milestone closure",
     );
     await page.goto(taskUrl);
     await page.getByText("Cancel this task", { exact: true }).click();

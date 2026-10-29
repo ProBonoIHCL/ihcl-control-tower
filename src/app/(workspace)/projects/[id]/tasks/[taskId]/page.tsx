@@ -11,7 +11,7 @@ export default async function TaskPage({
   searchParams,
 }: {
   params: Promise<{ id: string; taskId: string }>;
-  searchParams: Promise<{ historyPage?: string }>;
+  searchParams: Promise<{ historyPage?: string; submissionPage?: string }>;
 }) {
   await requireUser();
   const { id, taskId } = await params;
@@ -23,6 +23,7 @@ export default async function TaskPage({
       id,
       taskId,
       Number((await searchParams).historyPage) || 1,
+      Number((await searchParams).submissionPage) || 1,
     );
   } catch (error) {
     if (error instanceof AccountError && error.status === 404) notFound();

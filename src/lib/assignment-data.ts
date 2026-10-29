@@ -22,5 +22,6 @@ export function assignmentSnapshot(
     assignedAt: task.assignedAt?.toISOString() ?? null,
     acknowledgedAt: task.acknowledgedAt?.toISOString() ?? null,
     rejectionReason: task.rejectionReason,
+    status: task.status,
   };
 }

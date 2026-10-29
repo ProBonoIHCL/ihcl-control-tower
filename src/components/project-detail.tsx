@@ -555,6 +555,9 @@ export function HistoryDetails({
     <div className="mt-2 space-y-1 break-words text-xs leading-5 text-muted-foreground">
       {typeof d.name === "string" && <p>{d.name}</p>}
       {typeof d.reason === "string" && <p>Reason: {d.reason}</p>}
+      {typeof d.note === "string" && (
+        <p className="whitespace-pre-wrap">{d.note}</p>
+      )}
       {typeof d.previousManagerName === "string" && (
         <p>
           {d.previousManagerName} → {String(d.managerName)}
@@ -589,6 +592,7 @@ export function HistoryDetails({
               assignedAt: "Assignment date",
               acknowledgedAt: "Acknowledgement date",
               rejectionReason: "Rejection reason",
+              completedAt: "Completion date",
             } as Record<string, string>
           )[k] ?? k}
           : {historyValue(k, previous![k])} → {historyValue(k, next![k])}
@@ -601,7 +605,7 @@ function historyValue(key: string, value: unknown) {
   if (value === null || value === undefined) return "Not set";
   if (key === "assignmentStatus")
     return assignmentLabels[String(value)] ?? String(value);
-  if (key === "assignedAt" || key === "acknowledgedAt")
+  if (key === "assignedAt" || key === "acknowledgedAt" || key === "completedAt")
     return (
       new Intl.DateTimeFormat("en-IN", {
         timeZone: organizationTimeZone,

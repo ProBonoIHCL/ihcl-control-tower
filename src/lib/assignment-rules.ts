@@ -17,14 +17,42 @@ export function eligibleOperationalUser(user: RolePrincipal) {
   return ["employee", "manager"].includes(primaryRole(user));
 }
 export function actionOwnerId(
-  task: { status: string; assignmentStatus: string; assigneeId: string | null },
+  task: {
+    status: string;
+    assignmentStatus: string;
+    assigneeId: string | null;
+    reviewerId?: string | null;
+  },
   managerId: string,
 ): string | null {
-  if (task.status === "cancelled") return null;
+  if (task.status === "cancelled" || task.status === "completed") return null;
+  if (task.assignmentStatus === "accepted" && task.reviewerId === null)
+    return managerId;
+  if (task.status === "in_review") return task.reviewerId ?? managerId;
   return task.assignmentStatus === "pending_acceptance" ||
     task.assignmentStatus === "accepted"
     ? task.assigneeId
     : managerId;
+}
+export function taskActionOwner<T extends { id: string; name: string }>(
+  task: {
+    status: string;
+    assignmentStatus: string;
+    assigneeId: string | null;
+    reviewerId: string | null;
+    assignee: T | null;
+    reviewer: T | null;
+  },
+  manager: T,
+) {
+  const id = actionOwnerId(task, manager.id);
+  return id === null
+    ? null
+    : id === manager.id
+      ? manager
+      : id === task.reviewerId
+        ? task.reviewer
+        : task.assignee;
 }
 export const clearAssignment = {
   assigneeId: null,

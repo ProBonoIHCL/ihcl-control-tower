@@ -1,6 +1,6 @@
 # IHCL S&S Control Tower
 
-Milestone 06 adds task assignment, employee acknowledgement, named reviewers and clear next-action ownership to the authenticated project, milestone and team workspace. Work execution, review decisions and reporting are not implemented. There are no default/demo accounts or seeded operational records in the application database.
+Milestone 07 adds task execution, progress notes, deliverable submissions, reviewer decisions and reopening to the authenticated project, milestone and team workspace. Work timers and reporting are not implemented. There are no default/demo accounts or seeded operational records in the application database.
 
 ## Requirements
 
@@ -39,6 +39,8 @@ Existing M03 installations: keep your database and `.env`, run `npm run db:migra
 Existing M04 installations: keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then restart `npm run dev`. The additive M05 migration preserves all existing records and adds no seed tasks. No database reset is needed.
 
 Existing M05 installations: keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then restart `npm run dev`. The additive M06 migration leaves existing tasks Unassigned, preserves all previous records and creates no seed assignments.
+
+Existing M06 installations: keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then restart `npm run dev`. The additive M07 migration preserves current assignments and adds lifecycle/submission storage. No database reset or seed is needed.
 
 The Compose project is `ihcl-ss-control-tower`; only its `db` service and persistent named volume are used. PostgreSQL binds to localhost on port **55438**. If that port is occupied, change both `POSTGRES_PORT` and the port in `DATABASE_URL` in `.env` before starting. Passwords containing special URL characters must be encoded in `DATABASE_URL`.
 
@@ -91,7 +93,7 @@ src/components/layout/    Shared shell and responsive navigation
 src/components/ui/        Small shadcn/ui-style component set, Radix drawer
 src/components/           Page header and truthful empty state
 src/lib/                  Auth configuration, account rules, Prisma and validation
-prisma/                   Versioned M01–M06 database migrations
+prisma/                   Versioned M01–M07 database migrations
 scripts/                  Interactive bootstrap and isolated test runners
 tests/unit/               Validation and health-route tests
 tests/integration/        Real PostgreSQL authentication and account tests
@@ -103,7 +105,7 @@ The small existing UI component set now includes an Input, shared password field
 
 ## Database and Git
 
-Prisma 7 uses `prisma.config.ts`, the `prisma-client` generator and the PostgreSQL driver adapter. M02 adds Better Auth's identity/session models; M03 adds teams and primary roles; M04 adds projects/milestones; M05 adds Task; M06 adds assignment fields and extends the same activity mechanism. Passwords remain library-managed hashes. No application seed records are added. Never edit an already applied migration; add a subsequent migration.
+Prisma 7 uses `prisma.config.ts`, the `prisma-client` generator and the PostgreSQL driver adapter. M02 adds Better Auth's identity/session models; M03 adds teams and primary roles; M04 adds projects/milestones; M05 adds Task; M06 adds assignment fields; M07 adds execution states and TaskSubmission. Progress notes and lifecycle events extend the same activity mechanism. Passwords remain library-managed hashes. No application seed records are added. Never edit an already applied migration; add a subsequent migration.
 
 `.env`, generated Prisma code, dependency folders, builds and test artifacts are ignored. Docker stores data in a project-specific named volume outside the repository. Keep `.env.example` secret-free. Milestones are reviewed and committed locally. No remote repository is configured.
 
@@ -163,34 +165,47 @@ Within an accessible project, use **Tasks → Create a task** to set title, desc
 
 Only the currently designated project Manager may create, edit or cancel tasks. Current members and Department Heads may view; Administrators receive no automatic operational access. Permission and membership changes apply on subsequent server requests with existing sessions. Task writes share the project revision and existing transaction lock with project/milestone changes. A stale revision returns a conflict; refresh before retrying.
 
-Subtasks have exactly one parent and cannot have children. Project and parent links cannot be changed after creation. A new subtask defaults to its parent's current milestone; an explicitly selected same-project milestone or **No milestone** overrides that default. Subsequent milestone edits are independent and never cascade to children. Composite foreign keys ensure milestone/parent/project consistency. Cancelled parents cannot receive new subtasks. Cancel open subtasks individually before cancelling their parent; cancellation retains the record and makes it read-only.
+Subtasks have exactly one parent and cannot have children. Project and parent links cannot be changed after creation. A new subtask defaults to its parent's current milestone; an explicitly selected same-project milestone or **No milestone** overrides that default. Subsequent milestone edits are independent and never cascade to children. Composite foreign keys ensure milestone/parent/project consistency. Completed/Cancelled parents cannot receive new subtasks. Complete or cancel unfinished subtasks individually before cancelling their parent; cancellation retains the record and makes it read-only.
 
-Tasks have only **Open** and **Cancelled** execution states, separate from assignment status. There is no work-start, task-completion or review-decision workflow yet. Open tasks block both completion and cancellation of their milestone and project; no closing action silently cancels tasks. The existing required-milestone project-completion rule also remains in force. Cancelled tasks are not reported as delivered work. Projects containing open work therefore cannot complete until the later task-completion workflow exists. Use cancellation only when work is actually withdrawn.
+Tasks have **Open, In Progress, In Review, Changes Requested, Completed and Cancelled** states, separate from assignment status. All unfinished, non-cancelled tasks block completion/cancellation of their milestone and project; no closing action silently closes child work. Every non-cancelled task is required for its milestone in this MVP; there is no separate optional-task flag. Required project milestones must still be Completed. Cancelled tasks are not successfully delivered work. A parent cannot be approved until all its subtasks are Completed or Cancelled; completing children never automatically completes the parent.
 
-Tasks cannot be created, edited or linked into completed/cancelled milestones. While its project is open, a Manager may explicitly reopen a milestone by saving its status as Planned or In Progress in the existing milestone form; new task planning is then allowed. Completed/cancelled projects themselves remain read-only and cannot be reopened. Task cancellation cannot be undone in M05.
+Tasks cannot be created, edited, executed or reopened inside completed/cancelled milestones. While its project is open, a Manager may explicitly reopen a milestone by saving its status as Planned or In Progress in the existing milestone form; work is then allowed again. Completed/cancelled projects themselves remain read-only and cannot be reopened. Task cancellation cannot be undone. Completed tasks are read-only until explicitly reopened.
 
-Titles are required (maximum 160 characters); descriptions allow 5,000 characters. Estimates are optional positive decimal hours, up to 10,000 with two decimal places, and remain separate from actual work time. Due dates follow the same `Asia/Kolkata` calendar policy as M04; only Open tasks become overdue after their local due date ends. History records creation, subtask creation, one combined event for changed fields (including priority/deadline/estimate/milestone), and cancellation with reason. No-op saves add no duplicate activity. Tasks and task history are retained; no delete endpoint is exposed.
+Titles are required (maximum 160 characters); descriptions allow 5,000 characters. Estimates are optional positive decimal hours, up to 10,000 with two decimal places, and remain separate from actual work time. Due dates follow the same `Asia/Kolkata` calendar policy as M04; unfinished tasks become overdue after their local due date ends. History records creation, subtask creation, changed fields, assignment/lifecycle events, progress and cancellation with reason. No-op detail saves add no duplicate activity. Tasks and task history are retained; no delete endpoint is exposed.
 
 ## Assignment and Whose Court?
 
 Open a task's **Whose Court?** section to see its assignee/accountable owner, current action owner, assignment status, named reviewer, assigning Manager and timestamps. The designated project Manager can assign/reassign, change the reviewer, or return a rejected assignment to Unassigned. Every new assignment requires acceptance, including reassignment to a previous assignee. An Employee accepts or rejects their own Pending Acceptance assignment; rejection requires a reason. Acceptance confirms responsibility and does not start work.
 
-| Assignment situation | Action Required By      |
-| -------------------- | ----------------------- |
-| Unassigned           | Current project Manager |
-| Pending Acceptance   | Assigned employee       |
-| Accepted             | Assigned employee       |
-| Rejected             | Current project Manager |
-| Task cancelled       | Nobody                  |
+| Assignment situation                             | Action Required By                     |
+| ------------------------------------------------ | -------------------------------------- |
+| Unassigned                                       | Current project Manager                |
+| Pending Acceptance                               | Assigned employee                      |
+| Accepted, Open / In Progress / Changes Requested | Assigned employee                      |
+| In Review                                        | Current named reviewer                 |
+| Rejected                                         | Current project Manager                |
+| Accepted, reviewer unavailable                   | Current project Manager for resolution |
+| Task completed                                   | Nobody                                 |
+| Task cancelled                                   | Nobody                                 |
 
 Accountable owner is derived from the current assignee and remains that person after rejection until the Manager reassigns or returns the assignment. Action ownership is derived from workflow state, never freely editable or separately stored. Parent/subtask assignments are independent. Task cancellation clears current assignment fields and preserves their previous values in history.
 
 Assignees and reviewers must be active actual project members with the Employee or Manager primary role. Department Heads and Administrators retain their read-only operational separation. The reviewer defaults to the designated project Manager and must differ from the assignee; a Manager assigning themselves must select another eligible reviewer. Changing the reviewer preserves acknowledgement. A management transfer immediately changes derived Manager action ownership; an existing named reviewer remains unchanged while still eligible.
 
-**My Work** (`/my-work`) lists only your Pending Acceptance assignments, with project, priority, due date, assigning Manager and assignment date. Accept/reject controls are available there and on task details. Lists use 25-record pages. Project task rows also show assignment status, assignee, reviewer, assigning Manager and next-action owner. Assignment history uses the existing authorized task/project history with actor, time and before/after snapshots. API mutations require the current project revision; stale or duplicate actions cannot silently overwrite newer assignments.
+**My Work** (`/my-work`) groups your Pending Acceptance assignments, Ready to Start work, In Progress work, Changes Requested work and submissions Awaiting Review where you are the named reviewer. Rows show task/project, priority, due date, status and next action. Pending cards retain assigning Manager/date and accept/reject controls; other groups link to the relevant task actions. Each list uses 25-record pages. Project task rows use the same status/ownership rules. Assignment history uses the existing authorized task/project history with actor, time and before/after snapshots. API mutations require the current project revision; stale or duplicate actions cannot silently overwrite newer state.
 
 Normal project-member removal and account deactivation are blocked while a person has unresolved assignment or reviewer responsibilities, including rejected assignments. Project Managers receive the affected task names when removing members; account Administrators receive a generic explanation to preserve project privacy. Role changes to Department Head or Administrator are also blocked until those responsibilities are resolved.
 
-For urgent security revocation, an Administrator can expand **Emergency access removal** on another active account under `/settings/users`, provide a reason and use **Emergency disable account**. This revokes existing sessions and returns affected assignments/reviews to Unassigned, routing action to each current project Manager. If the person manages open projects, select an active replacement Manager; that transfer, assignment resolution and disabling commit together. Provision a replacement Manager first if none exists. This narrow emergency transfer grants no general project-edit or review authority to Administrators. Own-account and last-active-Administrator protections remain enforced. Reactivation does not restore previous sessions or assignments. Historical attribution remains intact.
+For urgent security revocation, an Administrator can expand **Emergency access removal** on another active account under `/settings/users`, provide a reason and use **Emergency disable account**. Sessions are revoked immediately on commit. If the disabled person is the assignee, unfinished work returns to Open/Unassigned and any pending review is withdrawn with history preserved. If only an accepted task's reviewer is disabled, the employee remains accountable and the lifecycle/submission stays intact; the current reviewer is cleared and next action moves to the project Manager for **Change reviewer**. Pending/rejected assignments with a disabled reviewer return to Unassigned. An explicit resolution message appears when no reviewer is selected; add another eligible Employee/Manager member if needed. The replacement reviewer may decide the still-active submission, whose original intended reviewer remains recorded separately from the actual decision actor.
 
-See [M02 authentication notes](docs/milestone-02.md), [M03 implementation notes](docs/milestone-03.md), [M04 implementation notes](docs/milestone-04.md), [M05 implementation notes](docs/milestone-05.md) and [M06 implementation notes](docs/milestone-06.md). M05 is committed locally (`9126cc9`). M06 is committed locally after final verification. M07 has not begun.
+If the disabled person manages open projects, select an active replacement Manager; transfer, responsibility resolution and disabling commit together. Provision a replacement Manager first if none exists. This narrow emergency transfer grants no general project-edit or review authority to Administrators. Own-account and last-active-Administrator protections remain enforced. Reactivation does not restore previous sessions or assignments. Historical attribution remains intact. Completed/cancelled work has no actionable responsibilities and retains its historical owner/reviewer references.
+
+## Execute, submit and review
+
+An accepted Open task displays **Ready to Start**. Its assignee selects **Start Work** to enter In Progress, posts immutable progress notes (1–3,000 characters) and uses **Submit for Review** with a required 1–5,000 character note and optional HTTP(S) deliverable URL (maximum 2,048 characters, no embedded credentials). Starting/resuming is a lifecycle event only; no timers or actual work hours are recorded. Links open as untrusted external links without referrer/opener access; the application never fetches their content.
+
+Only the active, eligible named reviewer can decide the latest active submission: **Approve** with an optional note marks Completed and records the actual completion timestamp; **Request Changes** requires a note and returns action to the assignee. The employee must **Resume After Changes** before further progress or resubmission. Every submission retains its own note, URL, author, original reviewer and server timestamp, plus its single decision, decision actor, feedback and decision time. Earlier versions remain in paginated submission history. Replaced reviewers lose decision authority on the next request. Self-review, skipped transitions, duplicate decisions and stale project revisions are denied server-side.
+
+Reassigning In Progress, In Review or Changes Requested work requires an explicit reason. It returns the task to Open/Pending Acceptance, withdraws its pending submission from review and requires fresh acceptance and Start Work; prior progress, submissions and decisions remain intact. Reviewer-only replacement preserves execution and acknowledgement. The project Manager may **Reopen Completed Task** with a reason while the project/milestone permits editing. This clears only the current completion timestamp. If both original assignee and reviewer remain eligible, the accepted assignment remains; otherwise the task becomes Unassigned for fresh assignment/acknowledgement. Reopen a Completed parent before reopening its child. Cancelled parents/tasks cannot be reopened.
+
+See [M02 authentication notes](docs/milestone-02.md), [M03 implementation notes](docs/milestone-03.md), [M04 implementation notes](docs/milestone-04.md), [M05 implementation notes](docs/milestone-05.md), [M06 implementation notes](docs/milestone-06.md) and [M07 implementation notes](docs/milestone-07.md). M06 is committed locally (`d29d1aa`). M07 is committed locally after final verification. M08 has not begun.

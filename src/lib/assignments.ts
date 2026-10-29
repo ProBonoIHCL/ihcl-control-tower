@@ -6,6 +6,8 @@ import { isClosed, isProjectManager } from "./project-rules";
 import { eligibleOperationalUser, clearAssignment } from "./assignment-rules";
 import { assignmentPeople, assignmentSnapshot } from "./assignment-data";
 import { assignmentSchema } from "./assignment-validation";
+import { isTaskTerminal } from "./task-rules";
+import { invalidateSubmission } from "./submissions";
 export async function assignmentCandidates(db: Database, projectId: string) {
   return db.user.findMany({
     where: {
@@ -18,7 +20,11 @@ export async function assignmentCandidates(db: Database, projectId: string) {
     orderBy: [{ name: "asc" }, { id: "asc" }],
   });
 }
-async function eligibleMember(db: Database, projectId: string, id: string) {
+export async function eligibleMember(
+  db: Database,
+  projectId: string,
+  id: string,
+) {
   const user = await db.user.findFirst({
     where: {
       id,
@@ -53,7 +59,7 @@ export async function changeAssignment(
       });
       if (!task) throw new AccountError(404, "Task not found.");
       if (
-        task.status !== "open" ||
+        isTaskTerminal(task.status) ||
         isClosed(project.status) ||
         (task.milestone && isClosed(task.milestone.status))
       )
@@ -92,6 +98,11 @@ export async function changeAssignment(
       let update: Prisma.TaskUncheckedUpdateInput;
       let action: Prisma.AdminActivityCreateInput["action"];
       if (data.action === "assign") {
+        if (task.status !== "open" && !data.reason)
+          throw new AccountError(
+            400,
+            "Give a reason to reassign active work. It returns to Open and requires fresh acknowledgement.",
+          );
         const assignee = await eligibleMember(tx, projectId, data.assigneeId);
         const reviewer = await eligibleMember(
           tx,
@@ -111,7 +122,14 @@ export async function changeAssignment(
           assignedAt: new Date(),
           acknowledgedAt: null,
           rejectionReason: null,
+          status: "open",
         };
+        if (task.status !== "open")
+          await invalidateSubmission(
+            tx,
+            taskId,
+            `Active work reassigned: ${data.reason}`,
+          );
         action =
           task.assignmentStatus === "unassigned"
             ? "task_assigned"
@@ -123,6 +141,7 @@ export async function changeAssignment(
             "Assign the task before changing its reviewer.",
           );
         await eligibleMember(tx, projectId, data.reviewerId);
+        await eligibleMember(tx, projectId, task.assigneeId!);
         if (data.reviewerId === task.assigneeId)
           throw new AccountError(
             409,
@@ -141,6 +160,13 @@ export async function changeAssignment(
         update = clearAssignment;
         action = "assignment_returned";
       } else {
+        await eligibleMember(tx, projectId, task.assigneeId!);
+        if (!task.reviewerId)
+          throw new AccountError(
+            409,
+            "Ask the project Manager to select an eligible reviewer.",
+          );
+        await eligibleMember(tx, projectId, task.reviewerId);
         update = {
           assignmentStatus: data.action === "accept" ? "accepted" : "rejected",
           acknowledgedAt: new Date(),
@@ -166,6 +192,7 @@ export async function changeAssignment(
             name: task.title,
             previous: assignmentSnapshot(task),
             next: assignmentSnapshot(next),
+            ...("reason" in data && data.reason ? { reason: data.reason } : {}),
           },
         },
       });

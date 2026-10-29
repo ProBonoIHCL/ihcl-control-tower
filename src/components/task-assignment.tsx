@@ -90,6 +90,16 @@ export function TaskAssignment({ data }: { data: TaskView }) {
       <p className="mb-5 break-words rounded-lg bg-accent p-4 text-sm">
         <strong>Action Required By:</strong> {t.actionOwner?.name ?? "Nobody"}
       </p>
+      {t.assignmentStatus === "accepted" &&
+        !t.reviewerId &&
+        t.status !== "completed" &&
+        t.status !== "cancelled" && (
+          <p className="mb-5 rounded-lg border border-border p-4 text-sm">
+            Manager action required: an eligible reviewer must be selected
+            before this work can continue. Use Change reviewer; if none is
+            available, add an eligible project member first.
+          </p>
+        )}
       <dl className="grid gap-4 text-sm sm:grid-cols-2">
         {[
           ["Assignee / accountable owner", t.assignee?.name ?? "Unassigned"],
@@ -142,6 +152,9 @@ export function TaskAssignment({ data }: { data: TaskView }) {
                   version: p.version,
                   assigneeId: values.get("assigneeId"),
                   reviewerId: values.get("reviewerId"),
+                  ...(t.status !== "open"
+                    ? { reason: values.get("reason") }
+                    : {}),
                 },
                 "Assignment sent for acknowledgement.",
               );
@@ -160,6 +173,22 @@ export function TaskAssignment({ data }: { data: TaskView }) {
                   </option>
                 ))}
               </Choice>
+              {t.status !== "open" && (
+                <div className="sm:col-span-2">
+                  <Field
+                    label="Active work reassignment reason"
+                    name="reason"
+                    multiline
+                    required
+                    maxLength={1000}
+                  />
+                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                    Reassignment returns this task to Open, withdraws any
+                    pending review and requires fresh acknowledgement. Previous
+                    work and submissions remain in history.
+                  </p>
+                </div>
+              )}
               <Choice
                 label="Assignment reviewer"
                 name="reviewerId"

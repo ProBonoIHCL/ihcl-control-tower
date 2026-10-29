@@ -1,13 +1,13 @@
 import { getDatabase } from "@/lib/db";
-import { pendingAssignments } from "@/lib/assignments";
+import { myWork } from "@/lib/my-work";
 import { privateJson, accountFailure } from "@/lib/account-http";
 export async function GET(request: Request) {
   try {
     return privateJson(
-      await pendingAssignments(
+      await myWork(
         getDatabase(),
         request.headers,
-        Number(new URL(request.url).searchParams.get("page")) || 1,
+        Object.fromEntries(new URL(request.url).searchParams),
       ),
     );
   } catch (error) {

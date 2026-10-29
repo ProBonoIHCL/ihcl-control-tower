@@ -32,6 +32,9 @@ model User {
   assignedTasks Task[] @relation("TaskAssignee")
   reviewingTasks Task[] @relation("TaskReviewer")
   allocatedTasks Task[] @relation("TaskAssignedBy")
+  submissions TaskSubmission[] @relation("SubmissionAuthor")
+  requestedReviews TaskSubmission[] @relation("SubmissionReviewer")
+  decidedReviews TaskSubmission[] @relation("SubmissionDecisionActor")
   @@map("user")
 }
 
@@ -149,6 +152,14 @@ enum AdminAction {
   task_reassigned
   assignment_returned
   reviewer_changed
+  reviewer_unavailable
+  task_started
+  task_progress
+  task_submitted
+  task_changes_requested
+  task_resumed
+  task_completed
+  task_reopened
 }
 
 model AdminActivity {
@@ -257,6 +268,10 @@ enum TaskPriority {
 enum TaskStatus {
   open
   cancelled
+  in_progress
+  in_review
+  changes_requested
+  completed
 }
 
 enum AssignmentStatus {
@@ -286,6 +301,7 @@ model Task {
   assignedAt DateTime?
   acknowledgedAt DateTime?
   rejectionReason String?
+  completedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
@@ -297,6 +313,7 @@ model Task {
   reviewer User? @relation("TaskReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
   assignedBy User? @relation("TaskAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict)
   activities AdminActivity[]
+  submissions TaskSubmission[]
   @@unique([id, projectId])
   @@index([projectId, status, dueDate])
   @@index([projectId, priority])
@@ -305,4 +322,31 @@ model Task {
   @@index([milestoneId, projectId, status])
   @@index([parentTaskId, projectId, status])
   @@map("task")
+}
+
+enum SubmissionDecision {
+  approved
+  changes_requested
+}
+
+model TaskSubmission {
+  id String @id @default(cuid())
+  taskId String
+  authorId String
+  reviewerId String
+  note String
+  deliverableUrl String?
+  createdAt DateTime @default(now())
+  decision SubmissionDecision?
+  reviewedById String?
+  reviewedAt DateTime?
+  reviewNote String?
+  invalidatedAt DateTime?
+  invalidationReason String?
+  task Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  author User @relation("SubmissionAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  reviewer User @relation("SubmissionReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  reviewedBy User? @relation("SubmissionDecisionActor", fields: [reviewedById], references: [id], onDelete: Restrict)
+  @@index([taskId, createdAt])
+  @@map("taskSubmission")
 }

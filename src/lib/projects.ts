@@ -2,6 +2,7 @@ import type { PrismaClient, Prisma, User } from "../generated/prisma/client";
 import { authorizeRequest, type Database } from "./authorization";
 import { AccountError } from "./access-error";
 import { requireResponsibilitiesResolved } from "./task-responsibilities";
+import { unfinishedTaskStatuses } from "./task-rules";
 import { primaryRole } from "./roles";
 import { canCreateProject, isClosed, isProjectManager } from "./project-rules";
 import {
@@ -299,11 +300,16 @@ export async function mutateProject(
         await eligibleManager(tx, project.managerId);
         if (
           (data.status === "completed" || data.status === "cancelled") &&
-          (await tx.task.count({ where: { projectId: id, status: "open" } }))
+          (await tx.task.count({
+            where: {
+              projectId: id,
+              status: { in: [...unfinishedTaskStatuses] },
+            },
+          }))
         )
           throw new AccountError(
             409,
-            "Open tasks prevent project closure. Cancel them explicitly; task completion is not available yet.",
+            "Open tasks or other unfinished work prevent project closure. Complete or explicitly cancel them first.",
           );
         if (
           data.status === "completed" &&
@@ -423,12 +429,16 @@ export async function mutateProject(
           (data.milestone.status === "completed" ||
             data.milestone.status === "cancelled") &&
           (await tx.task.count({
-            where: { projectId: id, milestoneId: previous.id, status: "open" },
+            where: {
+              projectId: id,
+              milestoneId: previous.id,
+              status: { in: [...unfinishedTaskStatuses] },
+            },
           }))
         )
           throw new AccountError(
             409,
-            "Open tasks prevent milestone closure. Cancel them explicitly; task completion is not available yet.",
+            "Open tasks or other unfinished work prevent milestone closure. Complete or explicitly cancel them first.",
           );
         const fields = {
           ...data.milestone,
