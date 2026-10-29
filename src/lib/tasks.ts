@@ -5,8 +5,12 @@ import { isClosed, isProjectManager } from "./project-rules";
 import { AccountError } from "./access-error";
 import { createTaskSchema, updateTaskSchema } from "./task-validation";
 import { taskPriorities, taskStatuses } from "./task-rules";
+import { assignmentPeople, assignmentSnapshot } from "./assignment-data";
+import { assignmentCandidates } from "./assignments";
+import { clearAssignment, actionOwnerId } from "./assignment-rules";
 
 const taskInclude = {
+  ...assignmentPeople,
   milestone: { select: { id: true, name: true, status: true } },
   parent: { select: { id: true, title: true } },
   creator: { select: { id: true, name: true } },
@@ -108,6 +112,10 @@ export async function listTasks(
     select: { id: true, name: true, status: true },
     orderBy: [{ position: "asc" }, { id: "asc" }],
   });
+  const manager = await db.user.findUniqueOrThrow({
+    where: { id: project.managerId },
+    select: { id: true, name: true },
+  });
   return {
     project: {
       id: project.id,
@@ -115,7 +123,15 @@ export async function listTasks(
       status: project.status,
     },
     canManage: isProjectManager(actor, project) && !isClosed(project.status),
-    tasks: rows.slice(0, 25).map(dto),
+    tasks: rows.slice(0, 25).map((row) => ({
+      ...dto(row),
+      actionOwner:
+        actionOwnerId(row, project.managerId) === project.managerId
+          ? manager
+          : actionOwnerId(row, project.managerId)
+            ? row.assignee
+            : null,
+    })),
     milestones,
     query,
     page,
@@ -155,14 +171,49 @@ export async function getTask(
     skip: (page - 1) * 25,
     take: 26,
   });
+  const manager = await db.user.findUniqueOrThrow({
+    where: { id: project.managerId },
+    select: { id: true, name: true },
+  });
   return {
     project: serialize({
       id: project.id,
       name: project.name,
       status: project.status,
       version: project.version,
+      managerId: project.managerId,
     }),
-    task: dto({ ...task, subtasks: task.subtasks.map(dto) }),
+    task: {
+      ...dto({
+        ...task,
+        subtasks: task.subtasks.map((row) => ({
+          ...dto(row),
+          actionOwner:
+            actionOwnerId(row, project.managerId) === project.managerId
+              ? manager
+              : actionOwnerId(row, project.managerId)
+                ? row.assignee
+                : null,
+        })),
+      }),
+      actionOwner:
+        actionOwnerId(task, project.managerId) === project.managerId
+          ? manager
+          : actionOwnerId(task, project.managerId)
+            ? task.assignee
+            : null,
+    },
+    canAcknowledge:
+      task.status === "open" &&
+      task.assignmentStatus === "pending_acceptance" &&
+      task.assigneeId === actor.id &&
+      !isClosed(project.status),
+    candidates:
+      isProjectManager(actor, project) &&
+      !isClosed(project.status) &&
+      task.status === "open"
+        ? await assignmentCandidates(db, projectId)
+        : [],
     milestones,
     canManage:
       isProjectManager(actor, project) &&
@@ -229,7 +280,10 @@ export async function saveTask(
       const previous = id
         ? await tx.task.findFirst({
             where: { id, projectId },
-            include: { milestone: { select: { name: true, status: true } } },
+            include: {
+              ...assignmentPeople,
+              milestone: { select: { name: true, status: true } },
+            },
           })
         : null;
       if (id && !previous) throw new AccountError(404, "Task not found.");
@@ -270,16 +324,22 @@ export async function saveTask(
           );
         task = await tx.task.update({
           where: { id: previous.id },
-          data: { status: "cancelled", cancellationReason: data.reason },
+          data: {
+            status: "cancelled",
+            cancellationReason: data.reason,
+            ...clearAssignment,
+          },
         });
         action = "task_cancelled";
         details = {
           name: task.title,
           previous: {
+            ...assignmentSnapshot(previous),
             status: previous.status,
             cancellationReason: previous.cancellationReason,
           },
           next: {
+            ...assignmentSnapshot(task),
             status: task.status,
             cancellationReason: task.cancellationReason,
           },

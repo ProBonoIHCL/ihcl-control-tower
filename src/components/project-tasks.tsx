@@ -9,6 +9,7 @@ import {
   isTaskOverdue,
 } from "@/lib/task-rules";
 import { formatCalendarDate } from "@/lib/project-rules";
+import { assignmentLabels } from "@/lib/assignment-rules";
 import { Field, Choice, useProjectSave } from "./project-fields";
 import { TaskForm } from "./task-form";
 import { Button } from "./ui/button";
@@ -39,10 +40,20 @@ export function TaskRows({
             <div className="flex flex-wrap gap-2">
               <Badge>{priorityLabels[t.priority]}</Badge>
               <Badge>{taskStatusLabels[t.status]}</Badge>
+              <Badge>{assignmentLabels[t.assignmentStatus]}</Badge>
               {t.parentTaskId && <Badge>Subtask</Badge>}
               {isTaskOverdue(t.dueDate, t.status) && <Badge>Overdue</Badge>}
             </div>
           </div>
+          <p className="mt-3 break-words text-sm">
+            <strong>Action Required By:</strong>{" "}
+            {t.actionOwner?.name ?? "Nobody"}
+          </p>
+          <p className="mt-2 break-words text-xs text-muted-foreground">
+            Assignee / accountable owner: {t.assignee?.name ?? "Unassigned"}
+            {t.reviewer ? ` · Reviewer: ${t.reviewer.name}` : ""}
+            {t.assignedBy ? ` · Assigned by: ${t.assignedBy.name}` : ""}
+          </p>
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs leading-5 text-muted-foreground">
             <span>Due: {formatCalendarDate(t.dueDate)}</span>
             <span>

@@ -23,6 +23,13 @@ export const createUserSchema = z
   .strict();
 export const accountActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("disable") }).strict(),
+  z
+    .object({
+      action: z.literal("emergency-disable"),
+      reason: z.string().trim().min(1).max(1000),
+      replacementManagerId: z.string().min(1).max(128).optional(),
+    })
+    .strict(),
   z.object({ action: z.literal("reactivate") }).strict(),
   z
     .object({ action: z.literal("reset-password"), password: passwordSchema })

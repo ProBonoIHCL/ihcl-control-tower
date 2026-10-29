@@ -6,7 +6,12 @@ import { BaseSequencer, type TestSpecification } from "vitest/node";
 // workflow suites provision their independent administrator fixtures.
 class IntegrationSequencer extends BaseSequencer {
   async sort(files: TestSpecification[]) {
-    return [...files].sort((a, b) => a.moduleId.localeCompare(b.moduleId));
+    return [...files].sort(
+      (a, b) =>
+        Number(b.moduleId.endsWith("/auth.test.ts")) -
+          Number(a.moduleId.endsWith("/auth.test.ts")) ||
+        a.moduleId.localeCompare(b.moduleId),
+    );
   }
 }
 

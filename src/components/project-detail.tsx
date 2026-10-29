@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { assignmentLabels } from "@/lib/assignment-rules";
 import type { ProjectView } from "@/lib/projects";
 import {
   taskActionLabels,
@@ -546,13 +547,14 @@ export function HistoryDetails({
     previous && next && !Array.isArray(next)
       ? Object.keys(next).filter(
           (k) =>
-            k !== "milestoneId" &&
+            !k.endsWith("Id") &&
             JSON.stringify(previous[k]) !== JSON.stringify(next[k]),
         )
       : [];
   return (
     <div className="mt-2 space-y-1 break-words text-xs leading-5 text-muted-foreground">
       {typeof d.name === "string" && <p>{d.name}</p>}
+      {typeof d.reason === "string" && <p>Reason: {d.reason}</p>}
       {typeof d.previousManagerName === "string" && (
         <p>
           {d.previousManagerName} → {String(d.managerName)}
@@ -580,6 +582,13 @@ export function HistoryDetails({
               dueDate: "Due date",
               estimatedHours: "Estimated hours",
               milestone: "Milestone",
+              assignmentStatus: "Assignment status",
+              assigneeName: "Assignee / accountable owner",
+              reviewerName: "Reviewer",
+              assignedByName: "Assigned by",
+              assignedAt: "Assignment date",
+              acknowledgedAt: "Acknowledgement date",
+              rejectionReason: "Rejection reason",
             } as Record<string, string>
           )[k] ?? k}
           : {historyValue(k, previous![k])} → {historyValue(k, next![k])}
@@ -590,6 +599,16 @@ export function HistoryDetails({
 }
 function historyValue(key: string, value: unknown) {
   if (value === null || value === undefined) return "Not set";
+  if (key === "assignmentStatus")
+    return assignmentLabels[String(value)] ?? String(value);
+  if (key === "assignedAt" || key === "acknowledgedAt")
+    return (
+      new Intl.DateTimeFormat("en-IN", {
+        timeZone: organizationTimeZone,
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(new Date(String(value))) + " IST"
+    );
   if (key.endsWith("Date")) return formatCalendarDate(String(value));
   if (key === "priority") return priorityLabels[String(value)] ?? String(value);
   if (key === "status")

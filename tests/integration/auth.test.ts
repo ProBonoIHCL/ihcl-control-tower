@@ -269,6 +269,14 @@ describe("real PostgreSQL authentication and account administration", () => {
     expect((await signIn("user@control-tower.test")).response.status).toBe(200);
   });
   it("protects the last active administrator", async () => {
+    const emergency = await update(adminId, {
+      action: "emergency-disable",
+      reason: "Verify the last administrator remains protected",
+    });
+    expect(emergency.status).toBe(409);
+    expect((await emergency.json()).error).toContain(
+      "last active administrator",
+    );
     const response = await update(adminId, { action: "disable" });
     expect(response.status).toBe(409);
     expect((await response.json()).error).toContain(

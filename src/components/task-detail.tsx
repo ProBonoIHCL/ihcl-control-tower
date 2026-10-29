@@ -12,6 +12,7 @@ import { Field, useProjectSave } from "./project-fields";
 import { TaskForm } from "./task-form";
 import { TaskRows } from "./project-tasks";
 import { HistoryDetails } from "./project-detail";
+import { TaskAssignment } from "./task-assignment";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 const card = "rounded-xl border border-border bg-white p-5 sm:p-6";
@@ -42,6 +43,7 @@ export function TaskDetail({ data }: { data: TaskView }) {
         </p>
       </header>
       {feedback}
+      <TaskAssignment data={data} />
       <section aria-label="Task information" className={card}>
         <dl className="grid gap-5 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <div>

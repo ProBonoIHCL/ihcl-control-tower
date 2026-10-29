@@ -4,6 +4,7 @@ import { AccountError } from "./access-error";
 import { createAuth } from "./auth-config";
 import { primaryRole } from "./roles";
 import { requireManagerTransfer } from "./projects";
+import { requireResponsibilitiesResolved } from "./task-responsibilities";
 import {
   teamSchema,
   membershipSchema,
@@ -137,6 +138,8 @@ export async function changeOperationalRole(
       const previousRole = primaryRole(target);
       const nextRole = parsed.data.role;
       if (previousRole === nextRole) return { id: userId };
+      if (nextRole === "administrator" || nextRole === "department_head")
+        await requireResponsibilitiesResolved(tx, userId);
       if (previousRole === "manager" && nextRole !== "manager")
         await requireManagerTransfer(tx, userId);
       if (

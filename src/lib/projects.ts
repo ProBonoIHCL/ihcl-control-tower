@@ -1,6 +1,7 @@
 import type { PrismaClient, Prisma, User } from "../generated/prisma/client";
 import { authorizeRequest, type Database } from "./authorization";
 import { AccountError } from "./access-error";
+import { requireResponsibilitiesResolved } from "./task-responsibilities";
 import { primaryRole } from "./roles";
 import { canCreateProject, isClosed, isProjectManager } from "./project-rules";
 import {
@@ -375,6 +376,7 @@ export async function mutateProject(
               409,
               "Transfer management before removing the project manager.",
             );
+          await requireResponsibilitiesResolved(tx, data.userId, id);
           const result = await tx.projectMembership.updateMany({
             where: { projectId: id, userId: data.userId, removedAt: null },
             data: { removedAt: new Date() },

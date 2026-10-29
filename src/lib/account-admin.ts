@@ -4,6 +4,10 @@ import { createUserSchema, accountActionSchema } from "./auth-validation";
 import { AccountError } from "./access-error";
 import { authorizeRequest } from "./authorization";
 import { requireManagerTransfer } from "./projects";
+import {
+  requireResponsibilitiesResolved,
+  emergencyResolveResponsibilities,
+} from "./task-responsibilities";
 export { AccountError } from "./access-error";
 
 // Account administration is serialized so simultaneous requests cannot remove
@@ -64,8 +68,10 @@ export async function administerAccount(
         where: { id: operation.userId },
       });
       if (!target) throw new AccountError(404, "Account not found.");
-      if (data.data.action === "disable") {
-        await requireManagerTransfer(tx, target.id);
+      if (
+        data.data.action === "disable" ||
+        data.data.action === "emergency-disable"
+      ) {
         if (
           target.role === "admin" &&
           !target.banned &&
@@ -78,6 +84,18 @@ export async function administerAccount(
           );
         if (target.id === actor.id)
           throw new AccountError(409, "You cannot disable your own account.");
+        if (data.data.action === "emergency-disable")
+          await emergencyResolveResponsibilities(
+            tx,
+            actor.id,
+            target.id,
+            data.data.reason,
+            data.data.replacementManagerId,
+          );
+        else {
+          await requireResponsibilitiesResolved(tx, target.id);
+          await requireManagerTransfer(tx, target.id);
+        }
         await auth.api.banUser({
           headers,
           body: {

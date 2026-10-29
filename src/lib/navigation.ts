@@ -19,9 +19,6 @@ export const sections = [
     title: "My Work",
     icon: ListTodo,
     description: "A focused place for your responsibilities and next actions.",
-    empty: "Your work, in one place",
-    detail:
-      "Assigned tasks, acknowledgements and daily priorities will appear here once task assignment is available.",
   },
   {
     href: "/projects",

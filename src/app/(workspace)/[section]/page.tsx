@@ -14,7 +14,12 @@ import { TeamDirectory } from "@/components/team-directory";
 export const dynamicParams = false;
 export function generateStaticParams() {
   return sections
-    .filter((section) => section.href !== "/" && section.href !== "/projects")
+    .filter(
+      (section) =>
+        section.href !== "/" &&
+        section.href !== "/projects" &&
+        section.href !== "/my-work",
+    )
     .map((section) => ({ section: section.href.slice(1) }));
 }
 

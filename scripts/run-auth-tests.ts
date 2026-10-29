@@ -81,6 +81,7 @@ try {
       ["E2E_MANAGER_EMAIL", "Test Manager", "manager"],
       ["E2E_OTHER_MANAGER_EMAIL", "Transfer Manager", "manager"],
       ["E2E_HEAD_EMAIL", "Test Department Head", "department_head"],
+      ["E2E_SECOND_EMPLOYEE_EMAIL", "Second Employee", "employee"],
     ] as const) {
       process.env[key] = `${key.toLowerCase()}@control-tower.test`;
       const result = await createAuth(db).api.createUser({

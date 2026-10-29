@@ -7,17 +7,20 @@ import { PasswordField } from "@/components/password-field";
 import { Select } from "@/components/ui/select";
 import { applicationRoles, primaryRole, roleLabels } from "@/lib/roles";
 import type { AdminUserRow } from "@/lib/directory";
+import { EmergencyDisable } from "./emergency-disable";
 
 export function UserAdministration({
   currentId,
   initialUsers,
   initialHasMore,
   teams,
+  managers,
 }: {
   currentId: string;
   initialUsers: AdminUserRow[];
   initialHasMore: boolean;
   teams: { id: string; name: string; active: boolean }[];
+  managers: { id: string; name: string }[];
 }) {
   const [users, setUsers] = useState<AdminUserRow[]>(initialUsers);
   const [roleFilter, setRoleFilter] = useState("");
@@ -413,6 +416,20 @@ export function UserAdministration({
                   </form>
                 </div>
               </div>
+              {!user.banned && user.id !== currentId && (
+                <EmergencyDisable
+                  userId={user.id}
+                  email={user.email}
+                  managers={managers}
+                  pending={pending}
+                  onSave={async (input) => {
+                    if (await save(`/api/users/${user.id}`, input))
+                      setMessage(
+                        "Account emergency disabled. All sessions were revoked and responsibilities returned to project management.",
+                      );
+                  }}
+                />
+              )}
               {resetId === user.id && (
                 <form
                   onSubmit={(event) => void reset(event, user.id)}

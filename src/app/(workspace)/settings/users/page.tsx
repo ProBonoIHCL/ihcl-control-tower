@@ -11,6 +11,11 @@ export default async function UsersPage() {
     orderBy: { name: "asc" },
     select: { id: true, name: true, active: true },
   });
+  const managers = await getDatabase().user.findMany({
+    where: { banned: false, role: "user", operationalRole: "manager" },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
   return (
     <>
       <PageHeader
@@ -22,6 +27,7 @@ export default async function UsersPage() {
         initialUsers={data.users}
         initialHasMore={data.hasMore}
         teams={teams}
+        managers={managers}
       />
     </>
   );
