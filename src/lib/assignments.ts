@@ -8,6 +8,7 @@ import { assignmentPeople, assignmentSnapshot } from "./assignment-data";
 import { assignmentSchema } from "./assignment-validation";
 import { isTaskTerminal } from "./task-rules";
 import { invalidateSubmission } from "./submissions";
+import { stopWorkSessions } from "./work-session-control";
 export async function assignmentCandidates(db: Database, projectId: string) {
   return db.user.findMany({
     where: {
@@ -114,6 +115,12 @@ export async function changeAssignment(
             409,
             "Assignee and reviewer must differ. Choose another eligible reviewer for a self-assignment.",
           );
+        await stopWorkSessions(
+          tx,
+          actor.id,
+          { taskId },
+          "Task reassigned; a new assignment requires acknowledgement.",
+        );
         update = {
           assigneeId: assignee.id,
           reviewerId: reviewer.id,

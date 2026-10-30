@@ -4,6 +4,7 @@ import { pendingAssignments } from "./assignments";
 import { assignmentPeople } from "./assignment-data";
 import { taskActionOwner, eligibleOperationalUser } from "./assignment-rules";
 import { serialize } from "./projects";
+import { personalWorkTime } from "./work-session-data";
 
 export async function myWork(
   db: PrismaClient,
@@ -52,6 +53,8 @@ export async function myWork(
             project: {
               select: {
                 name: true,
+                version: true,
+                status: true,
                 manager: { select: { id: true, name: true } },
               },
             },
@@ -73,5 +76,9 @@ export async function myWork(
       ),
     });
   }
-  return { ...pending, groups };
+  return {
+    ...pending,
+    groups,
+    time: await personalWorkTime(db, headers, Number(raw.timePage) || 1),
+  };
 }

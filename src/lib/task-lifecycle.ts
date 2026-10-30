@@ -7,6 +7,7 @@ import { eligibleMember } from "./assignments";
 import { clearAssignment } from "./assignment-rules";
 import { lifecycleSchema } from "./lifecycle-validation";
 import { assignmentSnapshot, assignmentPeople } from "./assignment-data";
+import { stopWorkSessions } from "./work-session-control";
 
 export async function changeLifecycle(
   db: PrismaClient,
@@ -227,6 +228,13 @@ export async function changeLifecycle(
         data: update,
         include: assignmentPeople,
       });
+      if (next.status !== "in_progress")
+        await stopWorkSessions(
+          tx,
+          actor.id,
+          { taskId },
+          `Task lifecycle changed to ${next.status.replaceAll("_", " ")}.`,
+        );
       details.next = {
         status: next.status,
         completedAt: next.completedAt?.toISOString() ?? null,

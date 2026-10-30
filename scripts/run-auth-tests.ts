@@ -99,7 +99,11 @@ try {
   }
   process.exitCode = await run(
     mode === "browser"
-      ? ["node_modules/@playwright/test/cli.js", "test"]
+      ? [
+          "node_modules/@playwright/test/cli.js",
+          "test",
+          ...process.argv.slice(3),
+        ]
       : [
           "node_modules/vitest/vitest.mjs",
           "run",

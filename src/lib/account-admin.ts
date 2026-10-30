@@ -4,6 +4,7 @@ import { createUserSchema, accountActionSchema } from "./auth-validation";
 import { AccountError } from "./access-error";
 import { authorizeRequest } from "./authorization";
 import { requireManagerTransfer } from "./projects";
+import { stopWorkSessions } from "./work-session-control";
 import {
   requireResponsibilitiesResolved,
   emergencyResolveResponsibilities,
@@ -96,6 +97,12 @@ export async function administerAccount(
           await requireResponsibilitiesResolved(tx, target.id);
           await requireManagerTransfer(tx, target.id);
         }
+        await stopWorkSessions(
+          tx,
+          actor.id,
+          { employeeId: target.id },
+          "Employee account disabled by Administrator.",
+        );
         await auth.api.banUser({
           headers,
           body: {

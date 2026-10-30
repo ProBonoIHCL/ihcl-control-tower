@@ -4,6 +4,7 @@ import { AccountError } from "./access-error";
 import { createAuth } from "./auth-config";
 import { primaryRole } from "./roles";
 import { requireManagerTransfer } from "./projects";
+import { stopWorkSessions } from "./work-session-control";
 import { requireResponsibilitiesResolved } from "./task-responsibilities";
 import {
   teamSchema,
@@ -151,6 +152,13 @@ export async function changeOperationalRole(
         throw new AccountError(
           409,
           "The last active administrator cannot be demoted.",
+        );
+      if (nextRole === "administrator" || nextRole === "department_head")
+        await stopWorkSessions(
+          tx,
+          actor.id,
+          { employeeId: userId },
+          "Operational role no longer permits time recording.",
         );
       await tx.user.update({
         where: { id: userId },

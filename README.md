@@ -1,6 +1,6 @@
 # IHCL S&S Control Tower
 
-Milestone 07 adds task execution, progress notes, deliverable submissions, reviewer decisions and reopening to the authenticated project, milestone and team workspace. Work timers and reporting are not implemented. There are no default/demo accounts or seeded operational records in the application database.
+Milestone 08 adds persistent task timers, active-time intervals, session history and reasoned corrections to the authenticated work-management workspace. Reporting dashboards are not implemented. There are no default/demo accounts or seeded operational records in the application database.
 
 ## Requirements
 
@@ -41,6 +41,8 @@ Existing M04 installations: keep your database and `.env`, run `npm run db:migra
 Existing M05 installations: keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then restart `npm run dev`. The additive M06 migration leaves existing tasks Unassigned, preserves all previous records and creates no seed assignments.
 
 Existing M06 installations: keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then restart `npm run dev`. The additive M07 migration preserves current assignments and adds lifecycle/submission storage. No database reset or seed is needed.
+
+Existing M07 installations: keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then restart `npm run dev`. M08 adds work sessions, intervals and correction history without changing existing tasks or assignments. No database reset or seed is needed.
 
 The Compose project is `ihcl-ss-control-tower`; only its `db` service and persistent named volume are used. PostgreSQL binds to localhost on port **55438**. If that port is occupied, change both `POSTGRES_PORT` and the port in `DATABASE_URL` in `.env` before starting. Passwords containing special URL characters must be encoded in `DATABASE_URL`.
 
@@ -93,7 +95,7 @@ src/components/layout/    Shared shell and responsive navigation
 src/components/ui/        Small shadcn/ui-style component set, Radix drawer
 src/components/           Page header and truthful empty state
 src/lib/                  Auth configuration, account rules, Prisma and validation
-prisma/                   Versioned M01–M07 database migrations
+prisma/                   Versioned M01–M08 database migrations
 scripts/                  Interactive bootstrap and isolated test runners
 tests/unit/               Validation and health-route tests
 tests/integration/        Real PostgreSQL authentication and account tests
@@ -105,7 +107,7 @@ The small existing UI component set now includes an Input, shared password field
 
 ## Database and Git
 
-Prisma 7 uses `prisma.config.ts`, the `prisma-client` generator and the PostgreSQL driver adapter. M02 adds Better Auth's identity/session models; M03 adds teams and primary roles; M04 adds projects/milestones; M05 adds Task; M06 adds assignment fields; M07 adds execution states and TaskSubmission. Progress notes and lifecycle events extend the same activity mechanism. Passwords remain library-managed hashes. No application seed records are added. Never edit an already applied migration; add a subsequent migration.
+Prisma 7 uses `prisma.config.ts`, the `prisma-client` generator and the PostgreSQL driver adapter. M02 adds Better Auth's identity/session models; M03 adds teams and primary roles; M04 adds projects/milestones; M05 adds Task; M06 adds assignment fields; M07 adds execution states and TaskSubmission; M08 adds WorkSession, WorkInterval and TimeCorrection. Operational events extend the same activity mechanism. Passwords remain library-managed hashes. No application seed records are added. Never edit an already applied migration; add a subsequent migration.
 
 `.env`, generated Prisma code, dependency folders, builds and test artifacts are ignored. Docker stores data in a project-specific named volume outside the repository. Keep `.env.example` secret-free. Milestones are reviewed and committed locally. No remote repository is configured.
 
@@ -202,10 +204,24 @@ If the disabled person manages open projects, select an active replacement Manag
 
 ## Execute, submit and review
 
-An accepted Open task displays **Ready to Start**. Its assignee selects **Start Work** to enter In Progress, posts immutable progress notes (1–3,000 characters) and uses **Submit for Review** with a required 1–5,000 character note and optional HTTP(S) deliverable URL (maximum 2,048 characters, no embedded credentials). Starting/resuming is a lifecycle event only; no timers or actual work hours are recorded. Links open as untrusted external links without referrer/opener access; the application never fetches their content.
+An accepted Open task displays **Ready to Start**. Its assignee selects **Start Work** to enter In Progress, posts immutable progress notes (1–3,000 characters) and uses **Submit for Review** with a required 1–5,000 character note and optional HTTP(S) deliverable URL (maximum 2,048 characters, no embedded credentials). Starting/resuming the lifecycle never implicitly starts a timer; use M08's separate timer controls below. Links open as untrusted external links without referrer/opener access; the application never fetches their content.
 
 Only the active, eligible named reviewer can decide the latest active submission: **Approve** with an optional note marks Completed and records the actual completion timestamp; **Request Changes** requires a note and returns action to the assignee. The employee must **Resume After Changes** before further progress or resubmission. Every submission retains its own note, URL, author, original reviewer and server timestamp, plus its single decision, decision actor, feedback and decision time. Earlier versions remain in paginated submission history. Replaced reviewers lose decision authority on the next request. Self-review, skipped transitions, duplicate decisions and stale project revisions are denied server-side.
 
 Reassigning In Progress, In Review or Changes Requested work requires an explicit reason. It returns the task to Open/Pending Acceptance, withdraws its pending submission from review and requires fresh acceptance and Start Work; prior progress, submissions and decisions remain intact. Reviewer-only replacement preserves execution and acknowledgement. The project Manager may **Reopen Completed Task** with a reason while the project/milestone permits editing. This clears only the current completion timestamp. If both original assignee and reviewer remain eligible, the accepted assignment remains; otherwise the task becomes Unassigned for fresh assignment/acknowledgement. Reopen a Completed parent before reopening its child. Cancelled parents/tasks cannot be reopened.
 
-See [M02 authentication notes](docs/milestone-02.md), [M03 implementation notes](docs/milestone-03.md), [M04 implementation notes](docs/milestone-04.md), [M05 implementation notes](docs/milestone-05.md), [M06 implementation notes](docs/milestone-06.md) and [M07 implementation notes](docs/milestone-07.md). M06 is committed locally (`d29d1aa`). M07 is committed locally after final verification. M08 has not begun.
+## Work timer and recorded time
+
+Use **Start timer** on an accepted In Progress task, or its My Work card. Timer start never changes the lifecycle. Recording requires an active Employee/Manager assignee, current project membership, an eligible reviewer, an open milestone and a project that is not On Hold. Exactly one Running **or Paused** session is allowed per employee across all tasks. If another session owns the timer, open that task and stop it first; a paused timer still reserves the employee's session.
+
+**Pause timer** closes the current active interval. **Resume timer** opens a new interval. **Stop timer** finalizes the session permanently; another day/period uses a new session. PostgreSQL clock timestamps, UTC storage and integer milliseconds govern active duration, excluding pauses without rounding each interval. The UI displays HH:MM:SS, including durations longer than 24 hours. Estimates remain separate. Browser closure, disconnection and sign-out do not pause/stop a server timer. Reconnect/focus refreshes authoritative state, with a snapshot read every 30 seconds while visible. Simultaneous browser events share an in-flight read. Display ticks never send requests; polling never refreshes the page or route. A successful timer mutation refreshes server-rendered history and action cards once.
+
+Submission, reassignment, cancellation, reviewer-unavailability resolution and other transitions out of eligible execution automatically stop affected sessions in the same transaction, retaining the effective end time, authenticated actor and reason. On Hold stops timers and prevents further recording until released; M07 lifecycle state itself is unchanged by a timer. Existing project/milestone completion guards still reject closing unfinished tasks. Routine removal/deactivation remains blocked while responsibilities are unresolved; reassignment/cancellation closes the timer before removal is allowed. Emergency disabling atomically closes affected sessions and revokes access. Historical time survives reopening, role/membership changes and reauthentication.
+
+Task **Work Sessions** shows employee, start/end/state, active duration, stop reason and correction evidence. Employees and ordinary project members see only their own time. The designated project Manager and Department Head can see all task time within their existing project visibility; unrelated Managers and Administrators receive no automatic access. Time activity history uses the same privacy rules. Personal My Work history and today's own total survive membership revocation, but restricted project/task names, links and operational correction/stop details are redacted.
+
+For a forgotten timer, expand **Correct stopped time**. An eligible employee may correct their own stopped session in an accessible project; its designated Manager may also correct it. An open project/milestone and a reason are required. Enter the corrected HH:MM:SS duration. Corrections may reduce time or restore a previous reduction up to the original active duration; adding unrecorded hours is outside this MVP. Each correction appends actor/time/reason and previous/new duration. Original intervals and recorded duration are never overwritten. Corrections trim the latest active time first, retaining the earliest active milliseconds, so daily allocation stays traceable.
+
+My Work shows the current timer, controls, personal history and **Today's recorded work time**. Today's total uses actual active-interval overlap with midnight-to-midnight in the configured `Asia/Kolkata` timezone, including sessions started yesterday. Corrections follow the trimming policy above. Totals are labeled server snapshots; they are not attendance, quotas or productivity ratings.
+
+See [M02 authentication notes](docs/milestone-02.md), [M03 implementation notes](docs/milestone-03.md), [M04 implementation notes](docs/milestone-04.md), [M05 implementation notes](docs/milestone-05.md), [M06 implementation notes](docs/milestone-06.md), [M07 implementation notes](docs/milestone-07.md) and [M08 implementation notes](docs/milestone-08.md). M08 provides persistent task timers and retained time records. M09 has not begun.

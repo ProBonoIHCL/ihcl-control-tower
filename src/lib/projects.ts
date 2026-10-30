@@ -3,6 +3,8 @@ import { authorizeRequest, type Database } from "./authorization";
 import { AccountError } from "./access-error";
 import { requireResponsibilitiesResolved } from "./task-responsibilities";
 import { unfinishedTaskStatuses } from "./task-rules";
+import { stopWorkSessions } from "./work-session-control";
+import { timeHistoryScope } from "./work-time-rules";
 import { primaryRole } from "./roles";
 import { canCreateProject, isClosed, isProjectManager } from "./project-rules";
 import {
@@ -124,7 +126,7 @@ export async function getProject(
     (canManage || primaryRole(user) === "department_head");
   const page = Math.max(1, Math.min(100000, Math.floor(historyPage) || 1));
   const history = await db.adminActivity.findMany({
-    where: { projectId: id },
+    where: { projectId: id, ...timeHistoryScope(user, project) },
     include: { actor: { select: person } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 26,
@@ -344,6 +346,13 @@ export async function mutateProject(
           where: { id },
           data: { status: data.status },
         });
+        if (data.status === "on_hold" || isClosed(data.status))
+          await stopWorkSessions(
+            tx,
+            actor.id,
+            { task: { projectId: id } },
+            `Project changed to ${data.status.replaceAll("_", " ")}.`,
+          );
       } else if (data.action === "transfer") {
         const incoming = await eligibleManager(tx, data.managerId);
         if (incoming.id === project.managerId)
@@ -383,6 +392,12 @@ export async function mutateProject(
               "Transfer management before removing the project manager.",
             );
           await requireResponsibilitiesResolved(tx, data.userId, id);
+          await stopWorkSessions(
+            tx,
+            actor.id,
+            { employeeId: data.userId, task: { projectId: id } },
+            "Project membership removed.",
+          );
           const result = await tx.projectMembership.updateMany({
             where: { projectId: id, userId: data.userId, removedAt: null },
             data: { removedAt: new Date() },
@@ -465,6 +480,13 @@ export async function mutateProject(
               },
             });
         milestoneId = milestone.id;
+        if (isClosed(milestone.status))
+          await stopWorkSessions(
+            tx,
+            actor.id,
+            { task: { milestoneId: milestone.id } },
+            `Milestone changed to ${milestone.status}.`,
+          );
         action = !previous
           ? "milestone_created"
           : milestone.status === "completed" && previous.status !== "completed"

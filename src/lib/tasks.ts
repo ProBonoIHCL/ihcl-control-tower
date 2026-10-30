@@ -18,6 +18,9 @@ import {
   eligibleOperationalUser,
 } from "./assignment-rules";
 import { invalidateSubmission } from "./submissions";
+import { stopWorkSessions } from "./work-session-control";
+import { timeHistoryScope } from "./work-time-rules";
+import { taskWorkTime } from "./work-session-data";
 
 const taskInclude = {
   ...assignmentPeople,
@@ -151,6 +154,7 @@ export async function getTask(
   id: string,
   historyPage = 1,
   submissionPage = 1,
+  timePage = 1,
 ) {
   const { actor, project } = await authorizeProject(db, headers, projectId);
   const task = await db.task.findFirst({
@@ -171,7 +175,7 @@ export async function getTask(
   });
   const page = Math.max(1, Math.min(100000, Math.floor(historyPage) || 1));
   const rows = await db.adminActivity.findMany({
-    where: { projectId, taskId: id },
+    where: { projectId, taskId: id, ...timeHistoryScope(actor, project) },
     include: { actor: { select: { name: true } } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip: (page - 1) * 25,
@@ -262,6 +266,7 @@ export async function getTask(
     submissionPage: submissionsPage,
     hasMoreSubmissions: submissions.length > 25,
     currentSubmissionId: currentSubmission?.id ?? null,
+    time: await taskWorkTime(db, headers, projectId, id, timePage),
     history: serialize(rows.slice(0, 25)),
     historyPage: page,
     hasMoreHistory: rows.length > 25,
@@ -371,6 +376,12 @@ export async function saveTask(
             409,
             "Cancel open subtasks explicitly before cancelling their parent.",
           );
+        await stopWorkSessions(
+          tx,
+          actor.id,
+          { taskId: previous.id },
+          `Task cancelled: ${data.reason}`,
+        );
         task = await tx.task.update({
           where: { id: previous.id },
           data: {

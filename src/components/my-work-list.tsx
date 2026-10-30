@@ -3,6 +3,7 @@ import type { myWork } from "@/lib/my-work";
 import { taskDisplayStatus, priorityLabels } from "@/lib/task-rules";
 import { formatCalendarDate } from "@/lib/project-rules";
 import { PendingAssignments } from "./pending-assignments";
+import { MyWorkTimer, QuickStartTimer } from "./work-timer";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 export function MyWorkList({
@@ -15,6 +16,7 @@ export function MyWorkList({
   );
   return (
     <div className="space-y-8">
+      <MyWorkTimer key={data.time.serverNow} initial={data.time} />
       <PendingAssignments data={data} />
       {data.groups.map((group) => (
         <section key={group.key} aria-label={group.title} className="space-y-4">
@@ -44,6 +46,16 @@ export function MyWorkList({
                 <Badge>{priorityLabels[t.priority]}</Badge>
                 <Badge>{taskDisplayStatus(t)}</Badge>
               </div>
+              {group.key === "progress" &&
+                t.reviewerId &&
+                t.project.status !== "on_hold" &&
+                !data.time.active && (
+                  <QuickStartTimer
+                    projectId={t.projectId}
+                    taskId={t.id}
+                    projectVersion={t.project.version}
+                  />
+                )}
               <p className="break-words text-sm">
                 <strong>Action Required By:</strong>{" "}
                 {t.actionOwner?.name ?? "Nobody"}

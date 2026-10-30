@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const development = process.env.E2E_SERVER_MODE === "development";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: false,
@@ -16,10 +18,12 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "npm run start -- --hostname 127.0.0.1 --port 3100",
+      command: development
+        ? "npm run dev -- --hostname 127.0.0.1 --port 3100"
+        : "npm run start -- --hostname 127.0.0.1 --port 3100",
       url: "http://127.0.0.1:3100/login",
       reuseExistingServer: false,
-      timeout: 60000,
+      timeout: 120000,
       // The npm runner creates and removes an isolated PostgreSQL test database.
       env: {
         DATABASE_URL: process.env.DATABASE_URL!,

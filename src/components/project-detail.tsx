@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { assignmentLabels } from "@/lib/assignment-rules";
+import { formatWorkTime } from "@/lib/work-time-rules";
 import type { ProjectView } from "@/lib/projects";
 import {
   taskActionLabels,
@@ -593,6 +594,11 @@ export function HistoryDetails({
               acknowledgedAt: "Acknowledgement date",
               rejectionReason: "Rejection reason",
               completedAt: "Completion date",
+              timerState: "Timer state",
+              recordedMilliseconds: "Recorded active duration",
+              effectiveMilliseconds: "Effective active duration",
+              startedAt: "Started",
+              stoppedAt: "Stopped",
             } as Record<string, string>
           )[k] ?? k}
           : {historyValue(k, previous![k])} → {historyValue(k, next![k])}
@@ -603,9 +609,19 @@ export function HistoryDetails({
 }
 function historyValue(key: string, value: unknown) {
   if (value === null || value === undefined) return "Not set";
+  if (key === "recordedMilliseconds" || key === "effectiveMilliseconds")
+    return formatWorkTime(Number(value));
+  if (key === "timerState")
+    return String(value).slice(0, 1).toUpperCase() + String(value).slice(1);
   if (key === "assignmentStatus")
     return assignmentLabels[String(value)] ?? String(value);
-  if (key === "assignedAt" || key === "acknowledgedAt" || key === "completedAt")
+  if (
+    key === "assignedAt" ||
+    key === "acknowledgedAt" ||
+    key === "completedAt" ||
+    key === "startedAt" ||
+    key === "stoppedAt"
+  )
     return (
       new Intl.DateTimeFormat("en-IN", {
         timeZone: organizationTimeZone,

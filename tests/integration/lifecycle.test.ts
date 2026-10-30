@@ -196,7 +196,7 @@ afterAll(async () => {
   await db.$disconnect();
 });
 describe("task execution, progress and review", () => {
-  it("starts only an accepted assignment and records an event without any work-time tables", async () => {
+  it("starts only an accepted assignment without implicitly starting a work timer", async () => {
     const { p, t } = await fixture(false);
     expect((await life(p, t, { action: "start" })).status).toBe(409);
     await assign(p, t, { action: "assign", assigneeId: a.id });
@@ -213,14 +213,7 @@ describe("task execution, progress and review", () => {
       action: "task_started",
       actorId: a.id,
     });
-    const tables = await db.$queryRaw<
-      { table_name: string }[]
-    >`SELECT table_name FROM information_schema.tables WHERE table_schema='public'`;
-    expect(
-      tables.some((t) =>
-        /work.?session|time.?record|timer/i.test(t.table_name),
-      ),
-    ).toBe(false);
+    expect(await db.workSession.count({ where: { taskId: t } })).toBe(0);
     expect((await life(p, t, { action: "start" })).status).toBe(409);
   });
   it("persists immutable attributed progress in the existing authorized history", async () => {

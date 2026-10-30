@@ -4,6 +4,7 @@ import { assignmentPeople, assignmentSnapshot } from "./assignment-data";
 import { clearAssignment } from "./assignment-rules";
 import { unfinishedTaskStatuses } from "./task-rules";
 import { invalidateSubmission } from "./submissions";
+import { stopWorkSessions } from "./work-session-control";
 
 export async function requireResponsibilitiesResolved(
   db: Database,
@@ -101,6 +102,12 @@ export async function emergencyResolveResponsibilities(
     include: assignmentPeople,
   });
   for (const task of tasks) {
+    await stopWorkSessions(
+      db,
+      actorId,
+      { taskId: task.id },
+      `Emergency responsibility removal: ${reason}`,
+    );
     const keepAssignee =
       task.assigneeId !== userId && task.assignmentStatus === "accepted";
     const next = await db.task.update({

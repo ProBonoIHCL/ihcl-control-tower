@@ -35,6 +35,8 @@ model User {
   submissions TaskSubmission[] @relation("SubmissionAuthor")
   requestedReviews TaskSubmission[] @relation("SubmissionReviewer")
   decidedReviews TaskSubmission[] @relation("SubmissionDecisionActor")
+  workSessions WorkSession[]
+  timeCorrections TimeCorrection[]
   @@map("user")
 }
 
@@ -160,6 +162,12 @@ enum AdminAction {
   task_resumed
   task_completed
   task_reopened
+  work_session_started
+  work_session_paused
+  work_session_resumed
+  work_session_stopped
+  work_session_auto_stopped
+  time_corrected
 }
 
 model AdminActivity {
@@ -171,6 +179,7 @@ model AdminActivity {
   projectId     String?
   milestoneId   String?
   taskId        String?
+  workSessionId String?
   details       Json
   createdAt     DateTime @default(now())
   actor         User @relation("ActivityActor", fields: [actorId], references: [id], onDelete: Restrict)
@@ -179,6 +188,8 @@ model AdminActivity {
   project       Project? @relation(fields: [projectId], references: [id], onDelete: Restrict)
   milestone     Milestone? @relation(fields: [milestoneId], references: [id], onDelete: Restrict)
   task          Task? @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  workSession WorkSession? @relation(fields: [workSessionId], references: [id], onDelete: Restrict)
+  @@index([workSessionId, createdAt])
   @@index([taskId, createdAt])
   @@index([projectId, createdAt])
   @@index([teamId, createdAt])
@@ -314,6 +325,7 @@ model Task {
   assignedBy User? @relation("TaskAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict)
   activities AdminActivity[]
   submissions TaskSubmission[]
+  workSessions WorkSession[]
   @@unique([id, projectId])
   @@index([projectId, status, dueDate])
   @@index([projectId, priority])
@@ -349,4 +361,58 @@ model TaskSubmission {
   reviewedBy User? @relation("SubmissionDecisionActor", fields: [reviewedById], references: [id], onDelete: Restrict)
   @@index([taskId, createdAt])
   @@map("taskSubmission")
+}
+
+enum WorkSessionState {
+  running
+  paused
+  stopped
+}
+
+model WorkSession {
+  id String @id @default(cuid())
+  taskId String
+  employeeId String
+  startRequestId String @unique
+  state WorkSessionState @default(running)
+  startedAt DateTime @db.Timestamptz(3)
+  stoppedAt DateTime? @db.Timestamptz(3)
+  stopReason String?
+  recordedMilliseconds BigInt @default(0)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  employee User @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  intervals WorkInterval[]
+  corrections TimeCorrection[]
+  activities AdminActivity[]
+  @@index([taskId, startedAt])
+  @@index([employeeId, startedAt])
+  @@map("workSession")
+}
+
+model WorkInterval {
+  id String @id @default(cuid())
+  workSessionId String
+  startedAt DateTime @db.Timestamptz(3)
+  endedAt DateTime? @db.Timestamptz(3)
+  workSession WorkSession @relation(fields: [workSessionId], references: [id], onDelete: Restrict)
+  @@index([workSessionId, startedAt])
+  @@map("workInterval")
+}
+
+model TimeCorrection {
+  id String @id @default(cuid())
+  workSessionId String
+  actorId String
+  revision Int
+  previousMilliseconds BigInt
+  correctedMilliseconds BigInt
+  reason String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  workSession WorkSession @relation(fields: [workSessionId], references: [id], onDelete: Restrict)
+  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  @@unique([workSessionId, revision])
+  @@map("timeCorrection")
 }

@@ -157,9 +157,9 @@ export default async function Home() {
           <strong className="font-medium text-foreground">
             The foundation is here.
           </strong>{" "}
-          Projects, assignments, progress updates and work reviews are ready to
-          use. Time tracking and reporting will arrive in later milestones. Your
-          workspace shows only real records you are authorized to access.
+          Projects, assignments, work reviews and task timers are ready to use.
+          Reporting will arrive in a later milestone. Your workspace shows only
+          real records you are authorized to access.
         </p>
       </div>
     </>
