@@ -118,3 +118,40 @@ test("home navigation cards lead to the pending assignments workspace", async ({
   await page.getByRole("link", { name: "Back to home" }).click();
   await expect(page).toHaveURL("/");
 });
+
+test("idle employee and administrator pages do not repeatedly reload", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  for (const [email, paths] of [
+    [process.env.E2E_USER_EMAIL!, ["/", "/projects", "/team"]],
+    [process.env.E2E_ADMIN_EMAIL!, ["/", "/settings/users", "/settings/teams"]],
+  ] as const) {
+    const response = await page.request.post("/api/auth/sign-in/email", {
+      headers: { origin: "http://127.0.0.1:3100", "x-real-ip": "192.0.2.37" },
+      data: { email, password: process.env.E2E_PASSWORD },
+    });
+    expect(response.status()).toBe(200);
+    for (const path of paths) {
+      expect((await page.goto(path))?.status()).toBe(200);
+      await page.waitForLoadState("networkidle");
+      const documentElement = await page.locator("html").elementHandle();
+      let navigations = 0;
+      const observe = () => {
+        navigations++;
+      };
+      page.on("framenavigated", observe);
+      try {
+        // A real idle period catches rapid reloads outside the task timer UI.
+        await page.waitForTimeout(5000);
+        expect(navigations, `Unexpected reload on ${path}`).toBe(0);
+        expect(
+          await documentElement!.evaluate((node) => node.isConnected),
+        ).toBe(true);
+      } finally {
+        page.off("framenavigated", observe);
+        await documentElement?.dispose();
+      }
+    }
+  }
+});

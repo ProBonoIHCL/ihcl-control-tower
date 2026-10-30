@@ -83,6 +83,8 @@ npm run build
 npm run start
 ```
 
+Use this precompiled mode when testing a completed milestone or doing ordinary work in the app. Stop `npm run dev` before starting it on the same port. Unlike development mode, it has no on-demand route compilation or hot-reload client. After application code changes, stop the server, rebuild and restart to see the changes. Use `npm run dev` while actively editing code; its first visit to a route may compile that route and be slower.
+
 Builds and dependency installation do not require database credentials or a running database. Migration and database-check commands do. `/api/health` always performs `SELECT 1` and returns only `{ "status": "ok" }` (200) or `{ "status": "unavailable" }` (503), with caching disabled. It does not return diagnostic details. A green health check indicates connectivity, not migration readiness.
 
 ## Structure
@@ -223,5 +225,7 @@ Task **Work Sessions** shows employee, start/end/state, active duration, stop re
 For a forgotten timer, expand **Correct stopped time**. An eligible employee may correct their own stopped session in an accessible project; its designated Manager may also correct it. An open project/milestone and a reason are required. Enter the corrected HH:MM:SS duration. Corrections may reduce time or restore a previous reduction up to the original active duration; adding unrecorded hours is outside this MVP. Each correction appends actor/time/reason and previous/new duration. Original intervals and recorded duration are never overwritten. Corrections trim the latest active time first, retaining the earliest active milliseconds, so daily allocation stays traceable.
 
 My Work shows the current timer, controls, personal history and **Today's recorded work time**. Today's total uses actual active-interval overlap with midnight-to-midnight in the configured `Asia/Kolkata` timezone, including sessions started yesterday. Corrections follow the trimming policy above. Totals are labeled server snapshots; they are not attendance, quotas or productivity ratings.
+
+Local development uses `next dev --webpack`. Repeated rapid recompiles and browser reloads recurred with Turbopack on this Windows setup despite an isolated timer regression passing. Webpack is the supported development fallback; production still uses the existing `next build` / `next start` commands. Timer polling remains independent of route refreshes. A brief initial compilation of a newly opened route is expected; continuous idle recompilation is not.
 
 See [M02 authentication notes](docs/milestone-02.md), [M03 implementation notes](docs/milestone-03.md), [M04 implementation notes](docs/milestone-04.md), [M05 implementation notes](docs/milestone-05.md), [M06 implementation notes](docs/milestone-06.md), [M07 implementation notes](docs/milestone-07.md) and [M08 implementation notes](docs/milestone-08.md). M08 provides persistent task timers and retained time records. M09 has not begun.
