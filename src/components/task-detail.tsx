@@ -4,14 +4,13 @@ import type { TaskView } from "@/lib/tasks";
 import {
   priorityLabels,
   taskDisplayStatus,
-  taskActionLabels,
   isTaskOverdue,
 } from "@/lib/task-rules";
 import { formatCalendarDate, organizationTimeZone } from "@/lib/project-rules";
 import { Field, useProjectSave } from "./project-fields";
 import { TaskForm } from "./task-form";
 import { TaskRows } from "./project-tasks";
-import { HistoryDetails } from "./project-detail";
+import { TaskActivity } from "./task-activity";
 import { TaskAssignment } from "./task-assignment";
 import { TaskLifecycle } from "./task-lifecycle";
 import { TaskWorkTimer } from "./work-timer";
@@ -224,51 +223,12 @@ export function TaskDetail({ data }: { data: TaskView }) {
           </form>
         </details>
       )}
-      <section aria-label="Task history" className={card}>
-        <h2 className="mb-4 text-lg font-semibold">Task history</h2>
-        <ol className="space-y-5">
-          {data.history.map((h) => (
-            <li key={h.id} className="border-l-2 border-border pl-4">
-              <p className="text-sm font-medium">
-                {taskActionLabels[h.action] ?? h.action}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {h.actor.name} ·{" "}
-                <time dateTime={h.createdAt}>
-                  {new Intl.DateTimeFormat("en-IN", {
-                    timeZone: organizationTimeZone,
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  }).format(new Date(h.createdAt))}{" "}
-                  IST
-                </time>
-              </p>
-              <HistoryDetails details={h.details as Record<string, unknown>} />
-            </li>
-          ))}
-        </ol>
-        <nav
-          aria-label="Task history pagination"
-          className="mt-5 flex justify-between gap-3"
-        >
-          {data.historyPage > 1 ? (
-            <Button asChild variant="outline">
-              <Link href={`?historyPage=${data.historyPage - 1}`}>
-                Previous history
-              </Link>
-            </Button>
-          ) : (
-            <span />
-          )}
-          {data.hasMoreHistory && (
-            <Button asChild variant="outline">
-              <Link href={`?historyPage=${data.historyPage + 1}`}>
-                Next history
-              </Link>
-            </Button>
-          )}
-        </nav>
-      </section>
+      <TaskActivity
+        key={t.id}
+        initial={data.activity}
+        projectId={p.id}
+        taskId={t.id}
+      />
     </div>
   );
 }

@@ -43,6 +43,7 @@ export const taskStatusLabels: Record<string, string> = {
   cancelled: "Cancelled",
 };
 export const taskActionLabels: Record<string, string> = {
+  task_commented: "Comment posted",
   ...blockerActions,
   ...workTimeActions,
   ...assignmentActions,

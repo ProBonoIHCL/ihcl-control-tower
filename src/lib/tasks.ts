@@ -21,6 +21,7 @@ import { invalidateSubmission } from "./submissions";
 import { stopWorkSessions } from "./work-session-control";
 import { timeHistoryScope } from "./work-time-rules";
 import { taskWorkTime } from "./work-session-data";
+import { readTaskActivity } from "./task-activity";
 import {
   openBlockers,
   withBlocker,
@@ -324,6 +325,7 @@ export async function getTask(
     hasMoreSubmissions: submissions.length > 25,
     currentSubmissionId: currentSubmission?.id ?? null,
     time: await taskWorkTime(db, headers, projectId, id, timePage),
+    activity: await readTaskActivity(db, actor, project, task),
     history: serialize(rows.slice(0, 25)),
     historyPage: page,
     hasMoreHistory: rows.length > 25,

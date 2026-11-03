@@ -255,7 +255,7 @@ test("Manager plans tasks and subtasks while closure and member permissions stay
       page.getByText("Edit task details", { exact: true }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole("heading", { name: "Task history", exact: true }),
+      page.getByRole("heading", { name: "Activity", exact: true }),
     ).toBeVisible();
   } finally {
     await context.close();

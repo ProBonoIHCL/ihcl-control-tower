@@ -223,7 +223,11 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
             </p>
           )}
       </section>
-      <section aria-label="Submission history" className={card}>
+      <section
+        id="submissions"
+        aria-label="Submission history"
+        className={card}
+      >
         <h2 className="mb-4 text-lg font-semibold">Submission history</h2>
         {!data.submissions.length && (
           <p className="text-sm text-muted-foreground">

@@ -178,7 +178,7 @@ test("blocker stops the timer, transfers action to the resolver and returns work
       employee.getByRole("button", { name: "Pause timer", exact: true }),
     ).toBeVisible();
     const history = employee.getByRole("region", {
-      name: "Task history",
+      name: "Task activity",
       exact: true,
     });
     await expect(

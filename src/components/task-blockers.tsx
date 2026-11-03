@@ -267,8 +267,7 @@ export function TaskBlockers({ data }: { data: TaskView }) {
           <p className="mt-3 text-sm">No blockers reported.</p>
         )}
         <p className="mt-4 text-xs text-muted-foreground">
-          Resolver changes and Manager overrides are retained in Task history
-          below.
+          Resolver changes and Manager overrides are retained in Activity below.
         </p>
         <nav
           aria-label="Blocker history pagination"

@@ -40,6 +40,7 @@ model User {
   reportedBlockers TaskBlocker[] @relation("BlockerReporter")
   assignedBlockers TaskBlocker[] @relation("BlockerResolver")
   resolvedBlockers TaskBlocker[] @relation("BlockerResolvedBy")
+  taskComments TaskComment[]
   @@map("user")
 }
 
@@ -175,6 +176,7 @@ enum AdminAction {
   blocker_resolver_changed
   blocker_resolved
   blocker_resolver_unavailable
+  task_commented
 }
 
 model AdminActivity {
@@ -187,6 +189,7 @@ model AdminActivity {
   milestoneId   String?
   taskId        String?
   workSessionId String?
+  commentId String? @unique
   details       Json
   createdAt     DateTime @default(now())
   actor         User @relation("ActivityActor", fields: [actorId], references: [id], onDelete: Restrict)
@@ -196,6 +199,7 @@ model AdminActivity {
   milestone     Milestone? @relation(fields: [milestoneId], references: [id], onDelete: Restrict)
   task          Task? @relation(fields: [taskId], references: [id], onDelete: Restrict)
   workSession WorkSession? @relation(fields: [workSessionId], references: [id], onDelete: Restrict)
+  comment TaskComment? @relation(fields: [commentId], references: [id], onDelete: Restrict)
   @@index([workSessionId, createdAt])
   @@index([taskId, createdAt])
   @@index([projectId, createdAt])
@@ -334,6 +338,7 @@ model Task {
   submissions TaskSubmission[]
   workSessions WorkSession[]
   blockers TaskBlocker[]
+  comments TaskComment[]
   @@unique([id, projectId])
   @@index([projectId, status, dueDate])
   @@index([projectId, priority])
@@ -347,6 +352,21 @@ model Task {
 enum SubmissionDecision {
   approved
   changes_requested
+}
+
+model TaskComment {
+  id String @id @default(cuid())
+  taskId String
+  authorId String
+  requestId String @db.Uuid
+  text String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  activity AdminActivity?
+  @@unique([authorId, requestId])
+  @@index([taskId, createdAt, id])
+  @@map("taskComment")
 }
 
 enum BlockerType {

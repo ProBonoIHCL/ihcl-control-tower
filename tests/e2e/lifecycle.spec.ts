@@ -109,7 +109,7 @@ test("accepted work follows progress, revision, resubmission, approval and reope
       .click();
     await expect(
       employee
-        .getByRole("region", { name: "Task history", exact: true })
+        .getByRole("region", { name: "Task activity", exact: true })
         .getByText("Gathered and checked the supporting evidence.", {
           exact: true,
         }),
@@ -218,13 +218,13 @@ test("accepted work follows progress, revision, resubmission, approval and reope
       "Work started",
       "Progress update",
       "Work submitted for review",
-      "Changes requested",
+      "Reviewer requested changes.",
       "Work resumed after changes",
       "Task completed",
     ])
       await expect(
         page
-          .getByRole("region", { name: "Task history", exact: true })
+          .getByRole("region", { name: "Task activity", exact: true })
           .getByText(action, { exact: true })
           .first(),
       ).toBeVisible();
