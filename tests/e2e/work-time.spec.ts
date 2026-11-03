@@ -149,7 +149,7 @@ test("task timer survives pause, refresh, disconnect and reauthentication, and s
     ).toBe(200);
     await employee.goto("/my-work");
     const progress = employee
-      .getByRole("region", { name: "In Progress", exact: true })
+      .getByRole("region", { name: "Needs My Action", exact: true })
       .getByRole("article")
       .filter({
         has: employee.getByRole("link", { name: title, exact: true }),

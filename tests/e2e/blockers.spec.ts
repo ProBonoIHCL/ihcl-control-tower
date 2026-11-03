@@ -145,7 +145,7 @@ test("blocker stops the timer, transfers action to the resolver and returns work
     ).toBeVisible();
     await resolver.goto("/my-work");
     const waiting = resolver
-      .getByRole("region", { name: "Waiting on Me", exact: true })
+      .getByRole("region", { name: "Needs My Action", exact: true })
       .getByRole("article")
       .filter({
         has: resolver.getByRole("link", { name: title, exact: true }),
@@ -154,6 +154,10 @@ test("blocker stops the timer, transfers action to the resolver and returns work
     expect(
       (await new AxeBuilder({ page: resolver }).analyze()).violations,
     ).toEqual([]);
+    await waiting
+      .locator("summary")
+      .filter({ hasText: "Resolve Blocker" })
+      .click();
     await waiting
       .getByLabel("Resolution note", { exact: true })
       .fill("Approved drawing supplied and available to the assignee.");

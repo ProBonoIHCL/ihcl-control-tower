@@ -1,6 +1,6 @@
 # IHCL S&S Control Tower
 
-Milestone 10 adds append-only task comments and a unified chronological activity timeline to the authenticated work-management workspace. Reporting dashboards are not implemented. There are no default/demo accounts or seeded operational records in the application database.
+Milestone 11 consolidates personal actions, assignments, reviews, blockers, deadlines, plans and recorded time in My Work. Reporting dashboards are not implemented. There are no default/demo accounts or seeded operational records in the application database.
 
 ## Requirements
 
@@ -47,6 +47,8 @@ Existing M07 installations: keep your database and `.env`, run `npm run db:migra
 Existing M08 installations: stop the application server, keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then rebuild/restart the production preview (or restart development). M09 adds blocker storage without updating existing operational records. Never reset the database to upgrade.
 
 Existing M09 installations: stop the application server, keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then rebuild/restart the production preview (or restart development). M10 adds comments and a nullable activity reference without rewriting existing history. No reset or seed is needed.
+
+Existing M10 installations: stop the application server, keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then rebuild/restart. M11 adds personal planned dates and retains cleared revisions to reject delayed requests. It has two additive migrations (12 total); existing workflow/history data is preserved. Do not reset or seed the database.
 
 The Compose project is `ihcl-ss-control-tower`; only its `db` service and persistent named volume are used. PostgreSQL binds to localhost on port **55438**. If that port is occupied, change both `POSTGRES_PORT` and the port in `DATABASE_URL` in `.env` before starting. Passwords containing special URL characters must be encoded in `DATABASE_URL`.
 
@@ -101,7 +103,7 @@ src/components/layout/    Shared shell and responsive navigation
 src/components/ui/        Small shadcn/ui-style component set, Radix drawer
 src/components/           Page header and truthful empty state
 src/lib/                  Auth configuration, account rules, Prisma and validation
-prisma/                   Versioned M01–M10 database migrations
+prisma/                   Versioned M01–M11 database migrations (12 total)
 scripts/                  Interactive bootstrap and isolated test runners
 tests/unit/               Validation and health-route tests
 tests/integration/        Real PostgreSQL authentication and account tests
@@ -113,7 +115,7 @@ The small existing UI component set now includes an Input, shared password field
 
 ## Database and Git
 
-Prisma 7 uses `prisma.config.ts`, the `prisma-client` generator and the PostgreSQL driver adapter. M02 adds Better Auth's identity/session models; M03 adds teams and primary roles; M04 adds projects/milestones; M05 adds Task; M06 adds assignment fields; M07 adds execution states and TaskSubmission; M08 adds WorkSession, WorkInterval and TimeCorrection; M09 adds TaskBlocker; M10 adds TaskComment linked to the existing activity table. Passwords remain library-managed hashes. No application seed records are added. Never edit an already applied migration; add a subsequent migration.
+Prisma 7 uses `prisma.config.ts`, the `prisma-client` generator and the PostgreSQL driver adapter. M02 adds Better Auth's identity/session models; M03 adds teams and primary roles; M04 adds projects/milestones; M05 adds Task; M06 adds assignment fields; M07 adds execution states and TaskSubmission; M08 adds WorkSession, WorkInterval and TimeCorrection; M09 adds TaskBlocker; M10 adds TaskComment linked to the existing activity table; M11 adds private TaskPlan dates and revisions. Passwords remain library-managed hashes. No application seed records are added. Never edit an already applied migration; add a subsequent migration.
 
 `.env`, generated Prisma code, dependency folders, builds and test artifacts are ignored. Docker stores data in a project-specific named volume outside the repository. Keep `.env.example` secret-free. Milestones are reviewed and committed locally. No remote repository is configured.
 
@@ -254,4 +256,12 @@ Activity replaces the former task-history list and reuses the existing persisted
 
 Entries use original server timestamps and a stable ID tie-breaker, displayed in `Asia/Kolkata`. Each page holds at most 25 entries. Use **All Activity**, **Comments**, **Status & Assignment** or **Work Sessions**, plus Previous/Next/Latest controls. Posting opens the latest All Activity page. **Refresh activity** fetches only the feed; there is no activity polling, messaging connection or full-page refresh. Filters and the current activity page are local to the open page and reset after a full reload.
 
-See [M02 authentication notes](docs/milestone-02.md), [M03 implementation notes](docs/milestone-03.md), [M04 implementation notes](docs/milestone-04.md), [M05 implementation notes](docs/milestone-05.md), [M06 implementation notes](docs/milestone-06.md), [M07 implementation notes](docs/milestone-07.md), [M08 implementation notes](docs/milestone-08.md), [M09 implementation notes](docs/milestone-09.md) and [M10 implementation notes](docs/milestone-10.md). M10 is approved for a local commit after final verification. M11 has not begun.
+## Employee workspace
+
+My Work opens with **Needs My Action**, using the existing backend Action Required By calculation for acknowledgement, ready/active work, changes, reviews, blockers and Manager resolution. Common actions run in place; reviews and complex explanations open the existing Task Details. The timer reuses persistent work sessions and never refreshes the page on ticks or polls.
+
+Expand **My Active Tasks** to search/filter your accepted assignments, including In Review work. **Waiting on Others** identifies actual reviewers/resolvers. **Upcoming Deadlines** includes overdue, today and the next seven calendar days in Asia/Kolkata. Overview counts cover all current records and intentionally overlap; do not sum them. Today's time is actual recorded active-interval overlap, not planned effort or attendance.
+
+Expand **Plan this task** on an assignment to choose a personal date or **Plan for today**. Move or clear it under **Change personal plan**. Today and other planned dates are private to you. Plans do not change deadlines, priority, workflow, responsibility or timers. Assignment changes and terminal work clear obsolete plans; reopening does not restore them. Earlier unfinished plans remain on their original date. Refresh/navigation updates shared workflow state; no continuous workspace polling is added.
+
+See [M02 authentication notes](docs/milestone-02.md), [M03 implementation notes](docs/milestone-03.md), [M04 implementation notes](docs/milestone-04.md), [M05 implementation notes](docs/milestone-05.md), [M06 implementation notes](docs/milestone-06.md), [M07 implementation notes](docs/milestone-07.md), [M08 implementation notes](docs/milestone-08.md), [M09 implementation notes](docs/milestone-09.md), [M10 implementation notes](docs/milestone-10.md) and [M11 implementation notes](docs/milestone-11.md). M11 is approved for a local commit after final verification. M12 has not begun.

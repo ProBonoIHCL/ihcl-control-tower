@@ -89,7 +89,7 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
     ).toContainText("Test User");
     await a.goto("/my-work");
     const pending = a
-      .getByRole("region", { name: "Pending assignments", exact: true })
+      .getByRole("region", { name: "Needs My Action", exact: true })
       .getByRole("article")
       .filter({ has: a.getByRole("link", { name: title, exact: true }) });
     await expect(pending).toBeVisible();
@@ -137,7 +137,7 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
     ).toBe(403);
     await b.goto("/my-work");
     const bPending = b
-      .getByRole("region", { name: "Pending assignments", exact: true })
+      .getByRole("region", { name: "Needs My Action", exact: true })
       .getByRole("article")
       .filter({ has: b.getByRole("link", { name: title, exact: true }) });
     await expect(bPending).toBeVisible();
@@ -151,10 +151,12 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
     await bPending
       .getByRole("button", { name: "Accept assignment", exact: true })
       .click();
-    await expect(bPending).toHaveCount(0);
+    await expect(
+      bPending.getByText("Pending Acceptance", { exact: true }),
+    ).toHaveCount(0);
     await expect(
       b
-        .getByRole("region", { name: "Ready to Start", exact: true })
+        .getByRole("region", { name: "Needs My Action", exact: true })
         .getByRole("link", { name: title, exact: true }),
     ).toBeVisible();
     await page.reload();

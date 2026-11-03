@@ -552,7 +552,8 @@ export function MyWorkTimer({ initial }: { initial: PersonalWorkTime }) {
       />
       {!data.active && (
         <p className="mt-3 text-sm text-muted-foreground">
-          Use Start timer on an In Progress task below, or open its task page.
+          Use Start timer on an In Progress task in Needs My Action, or open its
+          task page.
         </p>
       )}
       <p className="mt-5 font-medium">

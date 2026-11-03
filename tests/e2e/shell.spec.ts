@@ -106,14 +106,16 @@ test("unknown pages return 404", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("home navigation cards lead to the pending assignments workspace", async ({
+test("home navigation cards lead to the personal workspace", async ({
   page,
 }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Explore your workspace" }).click();
   await expect(page).toHaveURL("/my-work");
   await expect(
-    page.getByRole("heading", { name: "Pending Assignments", exact: true }),
+    page
+      .getByRole("region", { name: "Needs My Action", exact: true })
+      .getByRole("heading", { name: /^Needs My Action/ }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Back to home" }).click();
   await expect(page).toHaveURL("/");

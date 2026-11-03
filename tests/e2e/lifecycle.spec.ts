@@ -77,7 +77,7 @@ test("accepted work follows progress, revision, resubmission, approval and reope
     ).toBeVisible();
     await employee.goto("/my-work");
     const pending = employee
-      .getByRole("region", { name: "Pending assignments", exact: true })
+      .getByRole("region", { name: "Needs My Action", exact: true })
       .getByRole("article")
       .filter({
         has: employee.getByRole("link", { name: title, exact: true }),
@@ -86,7 +86,7 @@ test("accepted work follows progress, revision, resubmission, approval and reope
       .getByRole("button", { name: "Accept assignment", exact: true })
       .click();
     const ready = employee.getByRole("region", {
-      name: "Ready to Start",
+      name: "Needs My Action",
       exact: true,
     });
     await expect(
@@ -137,7 +137,7 @@ test("accepted work follows progress, revision, resubmission, approval and reope
     await page.goto("/my-work");
     await expect(
       page
-        .getByRole("region", { name: "Awaiting Review", exact: true })
+        .getByRole("region", { name: "Needs My Action", exact: true })
         .getByRole("link", { name: title, exact: true }),
     ).toBeVisible();
     await page.goto(taskUrl);
@@ -160,7 +160,7 @@ test("accepted work follows progress, revision, resubmission, approval and reope
     await employee.goto("/my-work");
     await expect(
       employee
-        .getByRole("region", { name: "Changes Requested", exact: true })
+        .getByRole("region", { name: "Needs My Action", exact: true })
         .getByRole("link", { name: title, exact: true }),
     ).toBeVisible();
     await employee.goto(taskUrl);

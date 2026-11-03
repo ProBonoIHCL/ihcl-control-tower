@@ -9,16 +9,22 @@ export const metadata = { title: "My Work" };
 export default async function MyWork({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireUser();
-  const data = await myWork(getDatabase(), await headers(), await searchParams);
+  const query = Object.fromEntries(
+    Object.entries(await searchParams).map(([key, value]) => [
+      key,
+      Array.isArray(value) ? value.at(-1) : value,
+    ]),
+  );
+  const data = await myWork(getDatabase(), await headers(), query);
   return (
     <>
       <PageHeader
         eyebrow="Workspace"
         title="My Work"
-        description="Acknowledge assignments, continue your work and review submissions."
+        description="Your next actions, commitments and personal plan — in one place."
       />
       <MyWorkList data={data} />
       <Link

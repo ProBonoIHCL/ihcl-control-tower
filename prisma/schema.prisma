@@ -41,6 +41,7 @@ model User {
   assignedBlockers TaskBlocker[] @relation("BlockerResolver")
   resolvedBlockers TaskBlocker[] @relation("BlockerResolvedBy")
   taskComments TaskComment[]
+  taskPlans TaskPlan[]
   @@map("user")
 }
 
@@ -339,6 +340,7 @@ model Task {
   workSessions WorkSession[]
   blockers TaskBlocker[]
   comments TaskComment[]
+  plans TaskPlan[]
   @@unique([id, projectId])
   @@index([projectId, status, dueDate])
   @@index([projectId, priority])
@@ -352,6 +354,21 @@ model Task {
 enum SubmissionDecision {
   approved
   changes_requested
+}
+
+model TaskPlan {
+  id String @id @default(cuid())
+  taskId String
+  employeeId String
+  plannedDate DateTime? @db.Date
+  version Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  employee User @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  @@unique([employeeId, taskId])
+  @@index([employeeId, plannedDate])
+  @@map("taskPlan")
 }
 
 model TaskComment {
