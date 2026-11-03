@@ -37,6 +37,9 @@ model User {
   decidedReviews TaskSubmission[] @relation("SubmissionDecisionActor")
   workSessions WorkSession[]
   timeCorrections TimeCorrection[]
+  reportedBlockers TaskBlocker[] @relation("BlockerReporter")
+  assignedBlockers TaskBlocker[] @relation("BlockerResolver")
+  resolvedBlockers TaskBlocker[] @relation("BlockerResolvedBy")
   @@map("user")
 }
 
@@ -168,6 +171,10 @@ enum AdminAction {
   work_session_stopped
   work_session_auto_stopped
   time_corrected
+  blocker_reported
+  blocker_resolver_changed
+  blocker_resolved
+  blocker_resolver_unavailable
 }
 
 model AdminActivity {
@@ -326,6 +333,7 @@ model Task {
   activities AdminActivity[]
   submissions TaskSubmission[]
   workSessions WorkSession[]
+  blockers TaskBlocker[]
   @@unique([id, projectId])
   @@index([projectId, status, dueDate])
   @@index([projectId, priority])
@@ -339,6 +347,41 @@ model Task {
 enum SubmissionDecision {
   approved
   changes_requested
+}
+
+enum BlockerType {
+  information
+  clarification
+  another_person
+  external_dependency
+  other
+}
+
+enum BlockerStatus {
+  open
+  resolved
+}
+
+model TaskBlocker {
+  id String @id @default(cuid())
+  taskId String
+  type BlockerType
+  reason String
+  resolverId String
+  resolverUnavailableAt DateTime? @db.Timestamptz(3)
+  reportedById String
+  reportedAt DateTime @default(now()) @db.Timestamptz(3)
+  status BlockerStatus @default(open)
+  resolutionNote String?
+  resolvedById String?
+  resolvedAt DateTime? @db.Timestamptz(3)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  resolver User @relation("BlockerResolver", fields: [resolverId], references: [id], onDelete: Restrict)
+  reportedBy User @relation("BlockerReporter", fields: [reportedById], references: [id], onDelete: Restrict)
+  resolvedBy User? @relation("BlockerResolvedBy", fields: [resolvedById], references: [id], onDelete: Restrict)
+  @@index([taskId, reportedAt])
+  @@index([resolverId, status])
+  @@map("taskBlocker")
 }
 
 model TaskSubmission {

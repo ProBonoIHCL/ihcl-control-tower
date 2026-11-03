@@ -14,9 +14,20 @@ export async function requireResponsibilitiesResolved(
   const rows = await db.task.findMany({
     where: {
       status: { in: [...unfinishedTaskStatuses] },
-      assignmentStatus: { not: "unassigned" },
       ...(projectId ? { projectId } : {}),
-      OR: [{ assigneeId: userId }, { reviewerId: userId }],
+      OR: [
+        { assigneeId: userId },
+        { reviewerId: userId },
+        {
+          blockers: {
+            some: {
+              status: "open",
+              resolverId: userId,
+              resolverUnavailableAt: null,
+            },
+          },
+        },
+      ],
     },
     select: { id: true, title: true },
     take: 4,
@@ -29,7 +40,7 @@ export async function requireResponsibilitiesResolved(
             .slice(0, 3)
             .map((t) => t.title)
             .join(", ")}${rows.length > 3 ? " and others" : ""}.`
-        : "This user has unresolved task assignments or reviews. Ask the project Managers to reassign or return them first, or use Emergency disable to revoke access immediately. Project details remain private.",
+        : "This user has unresolved task assignments, reviews or blockers. Ask the project Managers to reassign or resolve them first, or use Emergency disable to revoke access immediately. Project details remain private.",
     );
 }
 
@@ -42,6 +53,39 @@ export async function emergencyResolveResponsibilities(
   reason: string,
   replacementManagerId?: string,
 ) {
+  const blockers = await db.taskBlocker.findMany({
+    where: { resolverId: userId, status: "open", resolverUnavailableAt: null },
+    include: {
+      task: { select: { projectId: true, title: true } },
+      resolver: { select: { name: true } },
+    },
+  });
+  for (const b of blockers) {
+    await db.taskBlocker.update({
+      where: { id: b.id },
+      data: { resolverUnavailableAt: new Date() },
+    });
+    await db.project.update({
+      where: { id: b.task.projectId },
+      data: { version: { increment: 1 } },
+    });
+    await db.adminActivity.create({
+      data: {
+        actorId,
+        projectId: b.task.projectId,
+        taskId: b.taskId,
+        action: "blocker_resolver_unavailable",
+        details: {
+          name: b.task.title,
+          blockerId: b.id,
+          resolverId: userId,
+          resolverName: b.resolver.name,
+          reason,
+          emergency: true,
+        },
+      },
+    });
+  }
   const projects = await db.project.findMany({
     where: {
       managerId: userId,

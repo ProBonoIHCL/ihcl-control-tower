@@ -18,6 +18,7 @@ export async function GET(request: Request, { params }: Context) {
         Number(new URL(request.url).searchParams.get("historyPage")) || 1,
         Number(new URL(request.url).searchParams.get("submissionPage")) || 1,
         Number(new URL(request.url).searchParams.get("timePage")) || 1,
+        Number(new URL(request.url).searchParams.get("blockerPage")) || 1,
       ),
     );
   } catch (error) {

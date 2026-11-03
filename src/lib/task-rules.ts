@@ -1,6 +1,7 @@
 import { localCalendarDate } from "./project-rules";
 import { assignmentActions } from "./assignment-rules";
 import { workTimeActions } from "./work-time-rules";
+import { blockerActions } from "./blocker-rules";
 export const taskPriorities = ["low", "medium", "high", "critical"] as const;
 export const taskStatuses = [
   "open",
@@ -42,6 +43,7 @@ export const taskStatusLabels: Record<string, string> = {
   cancelled: "Cancelled",
 };
 export const taskActionLabels: Record<string, string> = {
+  ...blockerActions,
   ...workTimeActions,
   ...assignmentActions,
   task_created: "Task created",

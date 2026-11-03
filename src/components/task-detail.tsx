@@ -15,6 +15,7 @@ import { HistoryDetails } from "./project-detail";
 import { TaskAssignment } from "./task-assignment";
 import { TaskLifecycle } from "./task-lifecycle";
 import { TaskWorkTimer } from "./work-timer";
+import { TaskBlockers } from "./task-blockers";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 const card = "rounded-xl border border-border bg-white p-5 sm:p-6";
@@ -33,6 +34,7 @@ export function TaskDetail({ data }: { data: TaskView }) {
       <header>
         <div className="mb-3 flex flex-wrap gap-2">
           <Badge>{taskDisplayStatus(t)}</Badge>
+          {t.blocker && <Badge>Blocked</Badge>}
           <Badge>{priorityLabels[t.priority]}</Badge>
           {t.parentTaskId && <Badge>Subtask</Badge>}
           {isTaskOverdue(t.dueDate, t.status) && <Badge>Overdue</Badge>}
@@ -46,6 +48,7 @@ export function TaskDetail({ data }: { data: TaskView }) {
       </header>
       {feedback}
       <TaskAssignment data={data} />
+      <TaskBlockers data={data} />
       <TaskLifecycle data={data} />
       <TaskWorkTimer
         key={`${p.version}-${data.time.page}`}

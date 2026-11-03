@@ -5,6 +5,7 @@ import { assignmentPeople } from "./assignment-data";
 import { taskActionOwner, eligibleOperationalUser } from "./assignment-rules";
 import { serialize } from "./projects";
 import { personalWorkTime } from "./work-session-data";
+import { openBlockers, withBlocker } from "./blocker-data";
 
 export async function myWork(
   db: PrismaClient,
@@ -50,6 +51,7 @@ export async function myWork(
             priority: true,
             dueDate: true,
             ...assignmentPeople,
+            ...openBlockers,
             project: {
               select: {
                 name: true,
@@ -70,15 +72,83 @@ export async function myWork(
       hasNext: rows.length > 25,
       tasks: serialize(
         rows.slice(0, 25).map((t) => ({
-          ...t,
-          actionOwner: taskActionOwner(t, t.project.manager),
+          ...withBlocker(t),
+          actionOwner: taskActionOwner(withBlocker(t), t.project.manager),
         })),
       ),
     });
   }
+  // Small-department queue: filter effective ownership before paginating, including
+  // unavailable-resolver and invalid-assignment management fallback.
+  const blockedRows = eligibleOperationalUser(user)
+    ? await db.task.findMany({
+        where: {
+          blockers: { some: { status: "open" } },
+          project: {
+            status: { in: ["planned", "active", "on_hold"] },
+            members: { some: { userId: user.id, removedAt: null } },
+          },
+          OR: [
+            { assigneeId: user.id },
+            { blockers: { some: { status: "open", resolverId: user.id } } },
+            { project: { managerId: user.id } },
+          ],
+        },
+        select: {
+          id: true,
+          title: true,
+          projectId: true,
+          status: true,
+          assignmentStatus: true,
+          assigneeId: true,
+          reviewerId: true,
+          ...assignmentPeople,
+          ...openBlockers,
+          project: {
+            select: {
+              name: true,
+              version: true,
+              manager: { select: { id: true, name: true } },
+            },
+          },
+        },
+        orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
+      })
+    : [];
+  const blocked = blockedRows.map((t) => ({
+    ...withBlocker(t),
+    actionOwner: taskActionOwner(withBlocker(t), t.project.manager),
+  }));
+  const blockerGroups = [
+    {
+      key: "waitingMe",
+      title: "Waiting on Me",
+      rows: blocked.filter((t) => t.actionOwner?.id === user.id),
+    },
+    {
+      key: "waitingOthers",
+      title: "Waiting on Others",
+      rows: blocked.filter(
+        (t) => t.assigneeId === user.id && t.actionOwner?.id !== user.id,
+      ),
+    },
+  ].map((g) => {
+    const page = Math.max(
+      1,
+      Math.min(100000, Math.floor(Number(raw[g.key + "Page"])) || 1),
+    );
+    return {
+      key: g.key,
+      title: g.title,
+      page,
+      hasNext: g.rows.length > page * 25,
+      tasks: serialize(g.rows.slice((page - 1) * 25, page * 25)),
+    };
+  });
   return {
     ...pending,
     groups,
+    blockerGroups,
     time: await personalWorkTime(db, headers, Number(raw.timePage) || 1),
   };
 }

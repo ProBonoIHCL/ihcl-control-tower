@@ -88,10 +88,10 @@ function SidebarNote() {
         A foundation for better work
       </p>
       <p className="mt-2 text-xs leading-5 text-muted-foreground">
-        Record task time, review deliverables and see who needs to act next.
+        Resolve blockers, record task time and see who needs to act next.
       </p>
       <span className="mt-3 inline-block text-[10px] font-semibold uppercase tracking-[.15em] text-primary">
-        Milestone 08 · Work time
+        Milestone 09 · Blockers
       </span>
     </div>
   );

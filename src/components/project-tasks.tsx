@@ -41,6 +41,7 @@ export function TaskRows({
             <div className="flex flex-wrap gap-2">
               <Badge>{priorityLabels[t.priority]}</Badge>
               <Badge>{taskDisplayStatus(t)}</Badge>
+              {t.blocker && <Badge>Blocked</Badge>}
               <Badge>{assignmentLabels[t.assignmentStatus]}</Badge>
               {t.parentTaskId && <Badge>Subtask</Badge>}
               {isTaskOverdue(t.dueDate, t.status) && <Badge>Overdue</Badge>}
@@ -187,6 +188,15 @@ export function ProjectTasks({ data }: { data: TaskList }) {
         <Choice label="Sort tasks" name="taskSort" value={q.taskSort || "due"}>
           <option value="due">Due date · earliest first</option>
           <option value="priority">Priority · highest first</option>
+        </Choice>
+        <Choice
+          label="Blocked filter"
+          name="taskBlocked"
+          value={q.taskBlocked}
+          required={false}
+        >
+          <option value="">All conditions</option>
+          <option value="yes">Blocked only</option>
         </Choice>
         <Button type="submit" variant="outline">
           Apply task filters

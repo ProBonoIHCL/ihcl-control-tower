@@ -99,6 +99,11 @@ export async function changeAssignment(
       let update: Prisma.TaskUncheckedUpdateInput;
       let action: Prisma.AdminActivityCreateInput["action"];
       if (data.action === "assign") {
+        if (await tx.taskBlocker.count({ where: { taskId, status: "open" } }))
+          throw new AccountError(
+            409,
+            "Resolve the open blocker with a recorded note before reassigning this task.",
+          );
         if (task.status !== "open" && !data.reason)
           throw new AccountError(
             400,

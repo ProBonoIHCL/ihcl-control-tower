@@ -249,6 +249,7 @@ export async function taskWorkTime(
       );
       const active = await activeSession(tx, actor, now);
       const canStart =
+        !(await tx.taskBlocker.count({ where: { taskId, status: "open" } })) &&
         eligibleOperationalUser(actor) &&
         task.assigneeId === actor.id &&
         task.assignmentStatus === "accepted" &&

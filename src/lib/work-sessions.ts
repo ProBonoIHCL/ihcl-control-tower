@@ -150,6 +150,11 @@ export async function changeWorkSession(
           409,
           "Start Work first. Timers require an In Progress task and a project that is not On Hold.",
         );
+      if (await tx.taskBlocker.count({ where: { taskId, status: "open" } }))
+        throw new AccountError(
+          409,
+          "Resolve the open blocker before recording work. No timer restarts automatically.",
+        );
       await eligibleMember(tx, projectId, actor.id);
       if (!task.reviewerId)
         throw new AccountError(

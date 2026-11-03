@@ -22,12 +22,22 @@ export function actionOwnerId(
     assignmentStatus: string;
     assigneeId: string | null;
     reviewerId?: string | null;
+    blocker?: {
+      resolver: { id: string; name: string };
+      resolverEligible: boolean;
+    } | null;
   },
   managerId: string,
 ): string | null {
   if (task.status === "cancelled" || task.status === "completed") return null;
   if (task.assignmentStatus === "accepted" && task.reviewerId === null)
     return managerId;
+  if (task.blocker)
+    return task.assignmentStatus === "accepted" &&
+      task.assigneeId &&
+      task.blocker.resolverEligible
+      ? task.blocker.resolver.id
+      : managerId;
   if (task.status === "in_review") return task.reviewerId ?? managerId;
   return task.assignmentStatus === "pending_acceptance" ||
     task.assignmentStatus === "accepted"
@@ -42,6 +52,10 @@ export function taskActionOwner<T extends { id: string; name: string }>(
     reviewerId: string | null;
     assignee: T | null;
     reviewer: T | null;
+    blocker?: {
+      resolver: { id: string; name: string };
+      resolverEligible: boolean;
+    } | null;
   },
   manager: T,
 ) {
@@ -50,9 +64,11 @@ export function taskActionOwner<T extends { id: string; name: string }>(
     ? null
     : id === manager.id
       ? manager
-      : id === task.reviewerId
-        ? task.reviewer
-        : task.assignee;
+      : task.blocker && id === task.blocker.resolver.id
+        ? task.blocker.resolver
+        : id === task.reviewerId
+          ? task.reviewer
+          : task.assignee;
 }
 export const clearAssignment = {
   assigneeId: null,

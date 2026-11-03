@@ -559,6 +559,11 @@ export function HistoryDetails({
       {typeof d.note === "string" && (
         <p className="whitespace-pre-wrap">{d.note}</p>
       )}
+      {d.managerOverride === true && <p>Manager override recorded.</p>}
+      {typeof d.resolverName === "string" && <p>Resolver: {d.resolverName}</p>}
+      {d.onBehalf === true && (
+        <p>Reported by the Manager on behalf of the task.</p>
+      )}
       {typeof d.previousManagerName === "string" && (
         <p>
           {d.previousManagerName} → {String(d.managerName)}
@@ -589,6 +594,7 @@ export function HistoryDetails({
               assignmentStatus: "Assignment status",
               assigneeName: "Assignee / accountable owner",
               reviewerName: "Reviewer",
+              resolverName: "Resolver",
               assignedByName: "Assigned by",
               assignedAt: "Assignment date",
               acknowledgedAt: "Acknowledgement date",

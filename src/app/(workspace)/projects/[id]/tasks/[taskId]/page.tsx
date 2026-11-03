@@ -15,6 +15,7 @@ export default async function TaskPage({
     historyPage?: string;
     submissionPage?: string;
     timePage?: string;
+    blockerPage?: string;
   }>;
 }) {
   await requireUser();
@@ -29,6 +30,7 @@ export default async function TaskPage({
       Number((await searchParams).historyPage) || 1,
       Number((await searchParams).submissionPage) || 1,
       Number((await searchParams).timePage) || 1,
+      Number((await searchParams).blockerPage) || 1,
     );
   } catch (error) {
     if (error instanceof AccountError && error.status === 404) notFound();

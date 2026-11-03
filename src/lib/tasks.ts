@@ -21,8 +21,15 @@ import { invalidateSubmission } from "./submissions";
 import { stopWorkSessions } from "./work-session-control";
 import { timeHistoryScope } from "./work-time-rules";
 import { taskWorkTime } from "./work-session-data";
+import {
+  openBlockers,
+  withBlocker,
+  blockerInclude,
+  publicBlocker,
+} from "./blocker-data";
 
 const taskInclude = {
+  ...openBlockers,
   ...assignmentPeople,
   milestone: { select: { id: true, name: true, status: true } },
   parent: { select: { id: true, title: true, status: true } },
@@ -43,6 +50,7 @@ export type TaskQuery = {
   taskMilestone?: string;
   taskSort?: string;
   taskPage?: string;
+  taskBlocked?: string;
 };
 export function taskQuery(raw: Record<string, unknown>): TaskQuery {
   return Object.fromEntries(
@@ -53,6 +61,7 @@ export function taskQuery(raw: Record<string, unknown>): TaskQuery {
       "taskMilestone",
       "taskSort",
       "taskPage",
+      "taskBlocked",
     ].map((key) => [key, typeof raw[key] === "string" ? raw[key] : ""]),
   );
 }
@@ -70,6 +79,9 @@ export async function listTasks(
   );
   const where: Prisma.TaskWhereInput = {
     projectId,
+    ...(query.taskBlocked === "yes"
+      ? { blockers: { some: { status: "open" as const } } }
+      : {}),
     ...(query.taskQ
       ? {
           OR: [
@@ -137,8 +149,8 @@ export async function listTasks(
     },
     canManage: isProjectManager(actor, project) && !isClosed(project.status),
     tasks: rows.slice(0, 25).map((row) => ({
-      ...dto(row),
-      actionOwner: taskActionOwner(row, manager),
+      ...dto(withBlocker(row)),
+      actionOwner: taskActionOwner(withBlocker(row), manager),
     })),
     milestones,
     query,
@@ -155,6 +167,7 @@ export async function getTask(
   historyPage = 1,
   submissionPage = 1,
   timePage = 1,
+  blockerPage = 1,
 ) {
   const { actor, project } = await authorizeProject(db, headers, projectId);
   const task = await db.task.findFirst({
@@ -168,6 +181,19 @@ export async function getTask(
     },
   });
   if (!task) throw new AccountError(404, "Task not found.");
+  const blockedTask = withBlocker(task);
+  const blockersPage = Math.max(
+    1,
+    Math.min(100000, Math.floor(blockerPage) || 1),
+  );
+  const blockers = await db.taskBlocker.findMany({
+    where: { taskId: id },
+    include: blockerInclude,
+    orderBy: [{ reportedAt: "desc" }, { id: "desc" }],
+    take: 26,
+    skip: (blockersPage - 1) * 25,
+  });
+  const blockerManager = isProjectManager(actor, project);
   const milestones = await db.milestone.findMany({
     where: { projectId },
     select: { id: true, name: true, status: true },
@@ -211,6 +237,7 @@ export async function getTask(
     (!task.milestone || !isClosed(task.milestone.status));
   const canExecute =
     actionable &&
+    !blockedTask.blocker &&
     task.assignmentStatus === "accepted" &&
     task.assigneeId === actor.id &&
     eligibleOperationalUser(actor) &&
@@ -226,13 +253,13 @@ export async function getTask(
     }),
     task: {
       ...dto({
-        ...task,
+        ...blockedTask,
         subtasks: task.subtasks.map((row) => ({
-          ...dto(row),
-          actionOwner: taskActionOwner(row, manager),
+          ...dto(withBlocker(row)),
+          actionOwner: taskActionOwner(withBlocker(row), manager),
         })),
       }),
-      actionOwner: taskActionOwner(task, manager),
+      actionOwner: taskActionOwner(blockedTask, manager),
     },
     canAcknowledge:
       task.status === "open" &&
@@ -252,6 +279,36 @@ export async function getTask(
       !isTaskTerminal(task.status) &&
       (!task.milestone || !isClosed(task.milestone.status)),
     canExecute,
+    blockers: serialize(
+      blockers.slice(0, 25).map((b) => publicBlocker(b, projectId)),
+    ),
+    blockerPage: blockersPage,
+    hasMoreBlockers: blockers.length > 25,
+    canReportBlocker:
+      actionable &&
+      project.status !== "on_hold" &&
+      task.status === "in_progress" &&
+      task.assignmentStatus === "accepted" &&
+      !!task.reviewerId &&
+      !blockedTask.blocker &&
+      (blockerManager ||
+        (task.assigneeId === actor.id && eligibleOperationalUser(actor))),
+    canManageBlocker: actionable && blockerManager,
+    canResolveBlocker:
+      actionable &&
+      !!blockedTask.blocker &&
+      (blockerManager ||
+        (blockedTask.blocker.resolverEligible &&
+          blockedTask.blocker.resolverId === actor.id &&
+          task.assignmentStatus === "accepted" &&
+          !!task.assigneeId &&
+          !!task.reviewerId)),
+    blockerCandidates:
+      actionable && (blockerManager || task.assigneeId === actor.id)
+        ? (await assignmentCandidates(db, projectId)).filter(
+            (u) => u.id !== task.assigneeId,
+          )
+        : [],
     canReview:
       actionable &&
       task.status === "in_review" &&
@@ -363,6 +420,15 @@ export async function saveTask(
       let details: Prisma.InputJsonObject;
       if ("action" in data && data.action === "cancel") {
         if (!previous) throw new AccountError(404, "Task not found.");
+        if (
+          await tx.taskBlocker.count({
+            where: { taskId: previous.id, status: "open" },
+          })
+        )
+          throw new AccountError(
+            409,
+            "Resolve the open blocker with a recorded note before cancelling this task.",
+          );
         if (
           await tx.task.count({
             where: {

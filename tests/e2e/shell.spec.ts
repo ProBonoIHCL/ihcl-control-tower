@@ -134,7 +134,9 @@ test("idle employee and administrator pages do not repeatedly reload", async ({
     expect(response.status()).toBe(200);
     for (const path of paths) {
       expect((await page.goto(path))?.status()).toBe(200);
-      await page.waitForLoadState("networkidle");
+      // Development HMR can keep a connection open after the page is ready.
+      // Observe the rendered page without waiting for global network silence.
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       const documentElement = await page.locator("html").elementHandle();
       let navigations = 0;
       const observe = () => {

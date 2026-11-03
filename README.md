@@ -1,6 +1,6 @@
 # IHCL S&S Control Tower
 
-Milestone 08 adds persistent task timers, active-time intervals, session history and reasoned corrections to the authenticated work-management workspace. Reporting dashboards are not implemented. There are no default/demo accounts or seeded operational records in the application database.
+Milestone 09 adds blockers, named resolvers, responsibility transfers and waiting queues to the authenticated work-management workspace. Reporting dashboards are not implemented. There are no default/demo accounts or seeded operational records in the application database.
 
 ## Requirements
 
@@ -43,6 +43,8 @@ Existing M05 installations: keep your database and `.env`, run `npm run db:migra
 Existing M06 installations: keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then restart `npm run dev`. The additive M07 migration preserves current assignments and adds lifecycle/submission storage. No database reset or seed is needed.
 
 Existing M07 installations: keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then restart `npm run dev`. M08 adds work sessions, intervals and correction history without changing existing tasks or assignments. No database reset or seed is needed.
+
+Existing M08 installations: stop the application server, keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then rebuild/restart the production preview (or restart development). M09 adds blocker storage without updating existing operational records. Never reset the database to upgrade.
 
 The Compose project is `ihcl-ss-control-tower`; only its `db` service and persistent named volume are used. PostgreSQL binds to localhost on port **55438**. If that port is occupied, change both `POSTGRES_PORT` and the port in `DATABASE_URL` in `.env` before starting. Passwords containing special URL characters must be encoded in `DATABASE_URL`.
 
@@ -97,7 +99,7 @@ src/components/layout/    Shared shell and responsive navigation
 src/components/ui/        Small shadcn/ui-style component set, Radix drawer
 src/components/           Page header and truthful empty state
 src/lib/                  Auth configuration, account rules, Prisma and validation
-prisma/                   Versioned M01–M08 database migrations
+prisma/                   Versioned M01–M09 database migrations
 scripts/                  Interactive bootstrap and isolated test runners
 tests/unit/               Validation and health-route tests
 tests/integration/        Real PostgreSQL authentication and account tests
@@ -109,7 +111,7 @@ The small existing UI component set now includes an Input, shared password field
 
 ## Database and Git
 
-Prisma 7 uses `prisma.config.ts`, the `prisma-client` generator and the PostgreSQL driver adapter. M02 adds Better Auth's identity/session models; M03 adds teams and primary roles; M04 adds projects/milestones; M05 adds Task; M06 adds assignment fields; M07 adds execution states and TaskSubmission; M08 adds WorkSession, WorkInterval and TimeCorrection. Operational events extend the same activity mechanism. Passwords remain library-managed hashes. No application seed records are added. Never edit an already applied migration; add a subsequent migration.
+Prisma 7 uses `prisma.config.ts`, the `prisma-client` generator and the PostgreSQL driver adapter. M02 adds Better Auth's identity/session models; M03 adds teams and primary roles; M04 adds projects/milestones; M05 adds Task; M06 adds assignment fields; M07 adds execution states and TaskSubmission; M08 adds WorkSession, WorkInterval and TimeCorrection; M09 adds TaskBlocker. Operational events extend the same activity mechanism. Passwords remain library-managed hashes. No application seed records are added. Never edit an already applied migration; add a subsequent migration.
 
 `.env`, generated Prisma code, dependency folders, builds and test artifacts are ignored. Docker stores data in a project-specific named volume outside the repository. Keep `.env.example` secret-free. Milestones are reviewed and committed locally. No remote repository is configured.
 
@@ -228,4 +230,16 @@ My Work shows the current timer, controls, personal history and **Today's record
 
 Local development uses `next dev --webpack`. Repeated rapid recompiles and browser reloads recurred with Turbopack on this Windows setup despite an isolated timer regression passing. Webpack is the supported development fallback; production still uses the existing `next build` / `next start` commands. Timer polling remains independent of route refreshes. A brief initial compilation of a newly opened route is expected; continuous idle recompilation is not.
 
-See [M02 authentication notes](docs/milestone-02.md), [M03 implementation notes](docs/milestone-03.md), [M04 implementation notes](docs/milestone-04.md), [M05 implementation notes](docs/milestone-05.md), [M06 implementation notes](docs/milestone-06.md), [M07 implementation notes](docs/milestone-07.md) and [M08 implementation notes](docs/milestone-08.md). M08 provides persistent task timers and retained time records. M09 has not begun.
+## Blockers and waiting
+
+On an accepted **In Progress** task, the assignee or designated project Manager can expand **Blockers → Report Blocker**, describe the dependency and choose an active Employee/Manager project member other than the assignee. Team membership alone does not grant project access. Department Heads remain read-only, and Administrators receive no operational authority. Only one blocker may be open per task; parent and subtask blockers are independent.
+
+An open blocker adds a **Blocked** condition while retaining In Progress status, accountable assignee and reviewer. **Action Required By** becomes the named resolver. Reporting stops any Running or Paused session for that task atomically, preserving only actual active time. While blocked, recording, progress updates, submission, cancellation and task reassignment are rejected. Resolve the blocker explicitly before cancelling/reassigning; a Manager may explain that the dependency is being closed because the work is being withdrawn, rather than claiming it was fulfilled. Other tasks' timers are unaffected.
+
+The resolver supplies a required **Resolution note**, either on the task or under **My Work → Waiting on Me**. Resolution returns action to the valid assignee and never starts a timer. The employee can explicitly **Start timer** again. **Waiting on Others** identifies the employee's blocked work; project task lists show a Blocked badge and filter. Task details retain paginated blocker history, with resolver changes and overrides in Task history.
+
+Managers may change the resolver with a reason or resolve on their behalf with a resolution note and an override reason. Normal membership removal, account disabling and changes to read-only roles are blocked until unresolved resolver responsibilities are reassigned/resolved. Emergency disabling remains available: it retains the named resolver for history, marks that responsibility unavailable and routes the next management action to the project's current Manager. Reactivation does not restore a flagged resolver; the Manager must explicitly select an eligible resolver again. Subsequent requests also check current resolver role, account status and membership.
+
+Existing assignment/reviewer resolution takes precedence. If emergency disabling withdraws the assignee, the task returns Open/Unassigned and its dependency remains visible for explicit Manager resolution before any reassignment. If the reviewer is unavailable, Manager action remains required. A management transfer immediately moves fallback ownership to the incoming Manager. Placing a project On Hold retains blockers and stops timers; existing blockers may be resolved/reassigned, but new blockers and recording wait until the hold is released. Unfinished tasks continue to prevent milestone/project completion or cancellation, and closed records remain read-only.
+
+See [M02 authentication notes](docs/milestone-02.md), [M03 implementation notes](docs/milestone-03.md), [M04 implementation notes](docs/milestone-04.md), [M05 implementation notes](docs/milestone-05.md), [M06 implementation notes](docs/milestone-06.md), [M07 implementation notes](docs/milestone-07.md), [M08 implementation notes](docs/milestone-08.md) and [M09 implementation notes](docs/milestone-09.md). M09 is approved for a local commit after final verification. M10 has not begun.

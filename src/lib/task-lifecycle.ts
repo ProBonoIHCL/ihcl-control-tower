@@ -36,6 +36,11 @@ export async function changeLifecycle(
           parsed.error.issues[0]?.message ?? "Check the lifecycle action.",
         );
       const data = parsed.data;
+      if (await tx.taskBlocker.count({ where: { taskId, status: "open" } }))
+        throw new AccountError(
+          409,
+          "Resolve the open blocker before continuing task execution or review.",
+        );
       if (
         isClosed(project.status) ||
         (task.milestone && isClosed(task.milestone.status))
