@@ -18,6 +18,7 @@ export function generateStaticParams() {
       (section) =>
         section.href !== "/" &&
         section.href !== "/projects" &&
+        section.href !== "/reports" &&
         section.href !== "/my-work",
     )
     .map((section) => ({ section: section.href.slice(1) }));

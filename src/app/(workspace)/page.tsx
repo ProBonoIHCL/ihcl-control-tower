@@ -14,9 +14,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { sections } from "@/lib/navigation";
+import { canViewReports } from "@/lib/report-rules";
 
 export default async function Home() {
-  await requireUser();
+  const user = await requireUser();
   return (
     <>
       <PageHeader
@@ -107,7 +108,11 @@ export default async function Home() {
         </div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {sections
-            .filter((section) => section.href !== "/")
+            .filter(
+              (section) =>
+                section.href !== "/" &&
+                (section.href !== "/reports" || canViewReports(user)),
+            )
             .map(({ href, title, icon: Icon, description }) => (
               <Link
                 key={href}

@@ -11,6 +11,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { sections } from "@/lib/navigation";
+import { canViewReports } from "@/lib/report-rules";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -44,39 +45,49 @@ function Brand() {
   );
 }
 
-function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+function Navigation({
+  onNavigate,
+  user,
+}: {
+  onNavigate?: () => void;
+  user: ShellUser;
+}) {
   const pathname = usePathname();
   return (
     <nav aria-label="Main navigation" className="space-y-1">
-      {sections.map(({ href, title, icon: Icon }) => (
-        <Link
-          key={href}
-          href={href}
-          onClick={onNavigate}
-          aria-current={
-            pathname === href ||
-            (href !== "/" && pathname.startsWith(`${href}/`))
-              ? "page"
-              : undefined
-          }
-          className={cn(
-            "group flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-            (pathname === href ||
-              (href !== "/" && pathname.startsWith(`${href}/`))) &&
-              "bg-accent text-primary hover:bg-accent",
-          )}
-        >
-          <Icon className="size-[18px]" aria-hidden="true" />
-          {title}
-          {(pathname === href ||
-            (href !== "/" && pathname.startsWith(`${href}/`))) && (
-            <span
-              aria-hidden="true"
-              className="ml-auto size-1.5 rounded-full bg-primary"
-            />
-          )}
-        </Link>
-      ))}
+      {sections
+        .filter(
+          (section) => section.href !== "/reports" || canViewReports(user),
+        )
+        .map(({ href, title, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            onClick={onNavigate}
+            aria-current={
+              pathname === href ||
+              (href !== "/" && pathname.startsWith(`${href}/`))
+                ? "page"
+                : undefined
+            }
+            className={cn(
+              "group flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+              (pathname === href ||
+                (href !== "/" && pathname.startsWith(`${href}/`))) &&
+                "bg-accent text-primary hover:bg-accent",
+            )}
+          >
+            <Icon className="size-[18px]" aria-hidden="true" />
+            {title}
+            {(pathname === href ||
+              (href !== "/" && pathname.startsWith(`${href}/`))) && (
+              <span
+                aria-hidden="true"
+                className="ml-auto size-1.5 rounded-full bg-primary"
+              />
+            )}
+          </Link>
+        ))}
     </nav>
   );
 }
@@ -91,7 +102,7 @@ function SidebarNote() {
         Plan your day, record work and see who needs to act next.
       </p>
       <span className="mt-3 inline-block text-[10px] font-semibold uppercase tracking-[.15em] text-primary">
-        Milestone 11 · My Work
+        Milestone 12 · Management reports
       </span>
     </div>
   );
@@ -126,7 +137,7 @@ export function AppShell({
         <div className="mb-3 mt-10 px-3 text-[10px] font-semibold uppercase tracking-[.17em] text-muted-foreground">
           Workspace
         </div>
-        <Navigation />
+        <Navigation user={user} />
         <div className="mt-auto pt-8">
           <SidebarNote />
           <p className="mt-5 flex items-center gap-2 px-1 text-xs text-muted-foreground">
@@ -158,7 +169,7 @@ export function AppShell({
                   </SheetDescription>
                   <Brand />
                   <div className="mt-9">
-                    <Navigation onNavigate={() => setOpen(false)} />
+                    <Navigation user={user} onNavigate={() => setOpen(false)} />
                   </div>
                   <div className="mt-auto">
                     <SidebarNote />

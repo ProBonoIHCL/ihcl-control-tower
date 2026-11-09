@@ -35,7 +35,7 @@ const sessionInclude = {
 type RecordWithTime = Prisma.WorkSessionGetPayload<{
   include: typeof sessionInclude;
 }>;
-function activeMilliseconds(
+export function activeMilliseconds(
   s: {
     state: string;
     recordedMilliseconds: bigint;

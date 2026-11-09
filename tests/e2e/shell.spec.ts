@@ -6,7 +6,6 @@ const routes = [
   ["/my-work", "My Work"],
   ["/projects", "Projects"],
   ["/team", "Team"],
-  ["/reports", "Reports"],
   ["/settings", "Settings"],
 ];
 

@@ -40,9 +40,6 @@ export const sections = [
     title: "Reports",
     icon: ChartNoAxesCombined,
     description: "Understand delivery through real work and real records.",
-    empty: "Clarity, backed by real data",
-    detail:
-      "Project progress, recorded time and work requiring attention will appear here when operational features are available.",
   },
   {
     href: "/settings",

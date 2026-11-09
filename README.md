@@ -1,6 +1,6 @@
 # IHCL S&S Control Tower
 
-Milestone 11 consolidates personal actions, assignments, reviews, blockers, deadlines, plans and recorded time in My Work. Reporting dashboards are not implemented. There are no default/demo accounts or seeded operational records in the application database.
+Milestone 12 adds scoped Manager and Department Head dashboards with delivery, management actions, workload and weekly recorded time. My Work retains personal actions, plans and timers. There are no default/demo accounts or seeded operational records in the application database.
 
 ## Requirements
 
@@ -49,6 +49,8 @@ Existing M08 installations: stop the application server, keep your database and 
 Existing M09 installations: stop the application server, keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then rebuild/restart the production preview (or restart development). M10 adds comments and a nullable activity reference without rewriting existing history. No reset or seed is needed.
 
 Existing M10 installations: stop the application server, keep your database and `.env`, run `npm run db:migrate` and `npm run db:generate`, then rebuild/restart. M11 adds personal planned dates and retains cleared revisions to reject delayed requests. It has two additive migrations (12 total); existing workflow/history data is preserved. Do not reset or seed the database.
+
+Existing M11 installations: stop the application server, rebuild and restart for M12. There are no new dependencies, schema changes, migrations or seed records. The same 12 migrations remain current.
 
 The Compose project is `ihcl-ss-control-tower`; only its `db` service and persistent named volume are used. PostgreSQL binds to localhost on port **55438**. If that port is occupied, change both `POSTGRES_PORT` and the port in `DATABASE_URL` in `.env` before starting. Passwords containing special URL characters must be encoded in `DATABASE_URL`.
 
@@ -264,4 +266,14 @@ Expand **My Active Tasks** to search/filter your accepted assignments, including
 
 Expand **Plan this task** on an assignment to choose a personal date or **Plan for today**. Move or clear it under **Change personal plan**. Today and other planned dates are private to you. Plans do not change deadlines, priority, workflow, responsibility or timers. Assignment changes and terminal work clear obsolete plans; reopening does not restore them. Earlier unfinished plans remain on their original date. Refresh/navigation updates shared workflow state; no continuous workspace polling is added.
 
-See [M02 authentication notes](docs/milestone-02.md), [M03 implementation notes](docs/milestone-03.md), [M04 implementation notes](docs/milestone-04.md), [M05 implementation notes](docs/milestone-05.md), [M06 implementation notes](docs/milestone-06.md), [M07 implementation notes](docs/milestone-07.md), [M08 implementation notes](docs/milestone-08.md), [M09 implementation notes](docs/milestone-09.md), [M10 implementation notes](docs/milestone-10.md) and [M11 implementation notes](docs/milestone-11.md). M11 is approved for a local commit after final verification. M12 has not begun.
+## Management reports (M12)
+
+Open **Reports** (`/reports`) as a Manager or Department Head. Managers see only projects where they are the current designated Manager and active project member. Department Heads see department-wide operational records, read-only. Employees and Administrators do not gain reporting authority; identity administration does not grant operational access.
+
+The overview shows real project/task counts, actual management responsibilities, near-term project/milestone targets and project delivery. Work in a Manager's court is separate from other overdue work. The project scope supports search, status, Manager, overdue work and blocked work filters. Filters apply to all counts and lists, including workload. Click a metric, project count or employee assignment count for a paginated, identically scoped task list, then open the existing task details. Zero-count cards are informational. Use **Refresh reports** or revisit the page for a new snapshot; reports do not poll.
+
+Open Tasks excludes Completed and Cancelled. Overdue means a nonterminal task due before today's organization calendar date. Pending Reviews requires a valid pending submission and eligible assignee/reviewer. Open Blockers counts unresolved blockers. Categories overlap. Task Completion is completed non-cancelled **leaf** tasks divided by all non-cancelled leaf tasks. Parents with subtasks are excluded even if their children are cancelled; no eligible leaves displays **No tasks**. Raw open/completed counts and workload counts include individual parent/subtask records and are distinct from that percentage.
+
+Workload shows factual assignments, entered estimates and recorded time within the selected projects. Estimates are planned effort, not remaining effort or a performance score. Recorded time covers the current **Monday–Sunday week in Asia/Kolkata**, with its dates displayed. It clips actual active intervals to the week and server snapshot, excludes pauses and follows existing correction rules. Running time is an as-of snapshot. Current project members and historical contributors may appear; private My Work plans are never included. Lists show 25 records per page. No exports, rankings or analytics infrastructure are added.
+
+See [M02 authentication notes](docs/milestone-02.md), [M03 implementation notes](docs/milestone-03.md), [M04 implementation notes](docs/milestone-04.md), [M05 implementation notes](docs/milestone-05.md), [M06 implementation notes](docs/milestone-06.md), [M07 implementation notes](docs/milestone-07.md), [M08 implementation notes](docs/milestone-08.md), [M09 implementation notes](docs/milestone-09.md), [M10 implementation notes](docs/milestone-10.md), [M11 implementation notes](docs/milestone-11.md) and [M12 implementation notes](docs/milestone-12.md). M12 is implemented and verified. M13 has not begun.
