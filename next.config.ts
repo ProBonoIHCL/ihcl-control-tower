@@ -10,6 +10,7 @@ const config: NextConfig = {
         "/projects/:path*",
         "/team",
         "/reports",
+        "/notifications",
         "/settings/:path*",
       ].map((source) => ({
         source,

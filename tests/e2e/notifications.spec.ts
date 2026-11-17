@@ -193,3 +193,31 @@ test("assignment, acknowledgement, execution, submission and review notify the r
     await employeeContext.close();
   }
 });
+
+test("private pages, including notifications, are served with no-store private caching", async ({
+  page,
+}) => {
+  await signIn(page, process.env.E2E_USER_EMAIL!, 173);
+  for (const path of [
+    "/notifications",
+    "/notifications?filter=unread",
+    "/",
+    "/my-work",
+    "/projects",
+    "/team",
+    "/settings",
+    "/settings/profile",
+  ]) {
+    const response = await page.request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(200);
+    const header = response.headers()["cache-control"] ?? "";
+    console.log(`cache-control ${path}: ${header}`);
+    // The configured policy for private pages, not just a framework default.
+    expect(header, path).toBe("no-store, private");
+  }
+  for (const api of ["/api/notifications", "/api/notifications/count"]) {
+    const response = await page.request.get(api);
+    expect(response.status(), api).toBe(200);
+    expect(response.headers()["cache-control"], api).toBe("no-store, private");
+  }
+});
