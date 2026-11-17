@@ -1,4 +1,5 @@
 import {
+  Bell,
   House,
   ListTodo,
   FolderKanban,
@@ -37,6 +38,12 @@ export const sections = [
     title: "Reports",
     icon: ChartNoAxesCombined,
     description: "Project delivery and team workload.",
+  },
+  {
+    href: "/notifications",
+    title: "Notifications",
+    icon: Bell,
+    description: "Updates that need your attention.",
   },
   {
     href: "/settings",

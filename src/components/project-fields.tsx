@@ -1,4 +1,5 @@
 "use client";
+import { announceNotificationsChanged } from "./notification-bell";
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
@@ -126,6 +127,7 @@ export function useProjectSave() {
         return false;
       }
       setMessage(success);
+      announceNotificationsChanged();
       startTransition(() => {
         if (navigate)
           router.push(

@@ -5,6 +5,11 @@ import { clearAssignment } from "./assignment-rules";
 import { unfinishedTaskStatuses } from "./task-rules";
 import { invalidateSubmission } from "./submissions";
 import { stopWorkSessions } from "./work-session-control";
+import {
+  managerTransferDraft,
+  notifyEvent,
+  taskEventDrafts,
+} from "./notifications";
 
 export async function requireResponsibilitiesResolved(
   db: Database,
@@ -53,6 +58,17 @@ export async function emergencyResolveResponsibilities(
   reason: string,
   replacementManagerId?: string,
 ) {
+  // Management-resolution notices are sent once all changes are in place, so
+  // they reach each project's final Manager (possibly the replacement).
+  const events: {
+    activityId: string;
+    action: string;
+    projectId: string;
+    taskId: string;
+    title: string;
+  }[] = [];
+  const transfers: { activityId: string; projectId: string; name: string }[] =
+    [];
   const blockers = await db.taskBlocker.findMany({
     where: { resolverId: userId, status: "open", resolverUnavailableAt: null },
     include: {
@@ -69,7 +85,7 @@ export async function emergencyResolveResponsibilities(
       where: { id: b.task.projectId },
       data: { version: { increment: 1 } },
     });
-    await db.adminActivity.create({
+    const activity = await db.adminActivity.create({
       data: {
         actorId,
         projectId: b.task.projectId,
@@ -84,6 +100,13 @@ export async function emergencyResolveResponsibilities(
           emergency: true,
         },
       },
+    });
+    events.push({
+      activityId: activity.id,
+      action: "blocker_resolver_unavailable",
+      projectId: b.task.projectId,
+      taskId: b.taskId,
+      title: b.task.title,
     });
   }
   const projects = await db.project.findMany({
@@ -120,7 +143,7 @@ export async function emergencyResolveResponsibilities(
         where: { id: p.id },
         data: { managerId: replacement.id, version: { increment: 1 } },
       });
-      await db.adminActivity.create({
+      const activity = await db.adminActivity.create({
         data: {
           actorId,
           projectId: p.id,
@@ -134,6 +157,11 @@ export async function emergencyResolveResponsibilities(
             emergency: true,
           },
         },
+      });
+      transfers.push({
+        activityId: activity.id,
+        projectId: p.id,
+        name: p.name,
       });
     }
   }
@@ -171,12 +199,15 @@ export async function emergencyResolveResponsibilities(
       where: { id: task.projectId },
       data: { version: { increment: 1 } },
     });
-    await db.adminActivity.create({
+    const action = keepAssignee
+      ? "reviewer_unavailable"
+      : "assignment_returned";
+    const activity = await db.adminActivity.create({
       data: {
         actorId,
         projectId: task.projectId,
         taskId: task.id,
-        action: keepAssignee ? "reviewer_unavailable" : "assignment_returned",
+        action,
         details: {
           name: task.title,
           previous: assignmentSnapshot(task),
@@ -186,5 +217,49 @@ export async function emergencyResolveResponsibilities(
         },
       },
     });
+    events.push({
+      activityId: activity.id,
+      action,
+      projectId: task.projectId,
+      taskId: task.id,
+      title: task.title,
+    });
+  }
+  if (!events.length && !transfers.length) return;
+  const actor = await db.user.findUniqueOrThrow({
+    where: { id: actorId },
+    select: { name: true },
+  });
+  const projectIds = [
+    ...new Set([...events, ...transfers].map((e) => e.projectId)),
+  ];
+  const finalProjects = new Map(
+    (
+      await db.project.findMany({
+        where: { id: { in: projectIds } },
+        select: { id: true, name: true, managerId: true },
+      })
+    ).map((p) => [p.id, p]),
+  );
+  for (const t of transfers) {
+    const p = finalProjects.get(t.projectId)!;
+    await notifyEvent(db, { activityId: t.activityId, actorId }, [
+      managerTransferDraft(actor.name, p, p.managerId),
+    ]);
+  }
+  for (const e of events) {
+    const p = finalProjects.get(e.projectId)!;
+    // The removed user never receives work they can no longer act on.
+    if (p.managerId === userId) continue;
+    await notifyEvent(
+      db,
+      { activityId: e.activityId, actorId },
+      taskEventDrafts(e.action, actor.name, p, {
+        id: e.taskId,
+        title: e.title,
+        assigneeId: null,
+        reviewerId: null,
+      }),
+    );
   }
 }

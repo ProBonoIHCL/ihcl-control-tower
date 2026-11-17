@@ -5,6 +5,7 @@ import { requireResponsibilitiesResolved } from "./task-responsibilities";
 import { unfinishedTaskStatuses } from "./task-rules";
 import { stopWorkSessions } from "./work-session-control";
 import { timeHistoryScope } from "./work-time-rules";
+import { managerTransferDraft, notifyEvent } from "./notifications";
 import { primaryRole } from "./roles";
 import { canCreateProject, isClosed, isProjectManager } from "./project-rules";
 import {
@@ -543,7 +544,7 @@ export async function mutateProject(
         where: { id, version: data.version },
         data: { version: { increment: 1 } },
       });
-      await tx.adminActivity.create({
+      const activity = await tx.adminActivity.create({
         data: {
           actorId: actor.id,
           projectId: id,
@@ -553,6 +554,10 @@ export async function mutateProject(
           details,
         },
       });
+      if (action === "project_manager_transferred" && subjectUserId)
+        await notifyEvent(tx, { activityId: activity.id, actorId: actor.id }, [
+          managerTransferDraft(actor.name, project, subjectUserId),
+        ]);
       return { id };
     },
     { timeout: 15000 },

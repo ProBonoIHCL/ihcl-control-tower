@@ -11,6 +11,11 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { AccountMenu, type ShellUser } from "@/components/account-menu";
 import {
+  CountBadge,
+  NotificationBell,
+  useUnreadCount,
+} from "@/components/notification-bell";
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -57,9 +62,11 @@ function visibleSections(user: ShellUser) {
 function Navigation({
   onNavigate,
   user,
+  unread,
 }: {
   onNavigate?: () => void;
   user: ShellUser;
+  unread: number;
 }) {
   const pathname = usePathname();
   return (
@@ -83,6 +90,9 @@ function Navigation({
               aria-hidden="true"
             />
             {title}
+            {href === "/notifications" && (
+              <CountBadge count={unread} className="ml-auto" />
+            )}
           </Link>
         );
       })}
@@ -93,11 +103,14 @@ function Navigation({
 export function AppShell({
   children,
   user,
+  unreadCount,
 }: {
   children: React.ReactNode;
   user: ShellUser;
+  unreadCount: number;
 }) {
   const pathname = usePathname();
+  const unread = useUnreadCount(unreadCount);
   const title =
     sections.find((section) => isCurrent(pathname, section.href))?.title ?? "";
   const [open, setOpen] = useState(false);
@@ -114,7 +127,7 @@ export function AppShell({
           <Brand />
         </div>
         <div className="mt-9">
-          <Navigation user={user} />
+          <Navigation user={user} unread={unread} />
         </div>
       </aside>
       <div className="lg:pl-64">
@@ -138,14 +151,21 @@ export function AppShell({
                   </SheetDescription>
                   <Brand />
                   <div className="mt-9">
-                    <Navigation user={user} onNavigate={() => setOpen(false)} />
+                    <Navigation
+                      user={user}
+                      unread={unread}
+                      onNavigate={() => setOpen(false)}
+                    />
                   </div>
                 </SheetContent>
               </Sheet>
             </div>
             <span className="truncate text-[15px] font-semibold">{title}</span>
           </div>
-          <AccountMenu user={user} />
+          <div className="flex items-center gap-1 sm:gap-2">
+            <NotificationBell count={unread} />
+            <AccountMenu user={user} />
+          </div>
         </header>
         <main
           id="main-content"

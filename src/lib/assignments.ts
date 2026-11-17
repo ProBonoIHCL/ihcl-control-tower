@@ -9,6 +9,7 @@ import { assignmentSchema } from "./assignment-validation";
 import { isTaskTerminal } from "./task-rules";
 import { invalidateSubmission } from "./submissions";
 import { stopWorkSessions } from "./work-session-control";
+import { notifyEvent, taskEventDrafts } from "./notifications";
 export async function assignmentCandidates(db: Database, projectId: string) {
   return db.user.findMany({
     where: {
@@ -194,7 +195,7 @@ export async function changeAssignment(
         data: update,
         include: assignmentPeople,
       });
-      await tx.adminActivity.create({
+      const activity = await tx.adminActivity.create({
         data: {
           actorId: actor.id,
           projectId,
@@ -208,6 +209,11 @@ export async function changeAssignment(
           },
         },
       });
+      await notifyEvent(
+        tx,
+        { activityId: activity.id, actorId: actor.id },
+        taskEventDrafts(action, actor.name, project, next),
+      );
       await tx.project.update({
         where: { id: projectId, version: data.version },
         data: { version: { increment: 1 } },

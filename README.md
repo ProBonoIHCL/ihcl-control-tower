@@ -276,4 +276,27 @@ Open Tasks excludes Completed and Cancelled. Overdue means a nonterminal task du
 
 Workload shows factual assignments, entered estimates and recorded time within the selected projects. Estimates are planned effort, not remaining effort or a performance score. Recorded time covers the current **Monday–Sunday week in Asia/Kolkata**, with its dates displayed. It clips actual active intervals to the week and server snapshot, excludes pauses and follows existing correction rules. Running time is an as-of snapshot. Current project members and historical contributors may appear; private My Work plans are never included. Lists show 25 records per page. No exports, rankings or analytics infrastructure are added.
 
-See [M02 authentication notes](docs/milestone-02.md), [M03 implementation notes](docs/milestone-03.md), [M04 implementation notes](docs/milestone-04.md), [M05 implementation notes](docs/milestone-05.md), [M06 implementation notes](docs/milestone-06.md), [M07 implementation notes](docs/milestone-07.md), [M08 implementation notes](docs/milestone-08.md), [M09 implementation notes](docs/milestone-09.md), [M10 implementation notes](docs/milestone-10.md), [M11 implementation notes](docs/milestone-11.md) and [M12 implementation notes](docs/milestone-12.md). M12 is implemented and verified. M13 has not begun.
+## Notifications and deadline reminders (M13)
+
+The bell in the header and **Notifications** in the sidebar show your unread count. The inbox (`/notifications`) lists your own notifications, newest first, 25 per page, with **All** and **Unread** views, **Mark as read/unread** and **Mark all as read**. **Open task** marks a notification read and opens the record; the destination re-checks your current access. Notifications are information only: reading one never accepts, starts, approves, resolves or reassigns anything.
+
+Notifications are written in the same database transaction as the workflow change that causes them, keyed by that change's activity record, so a failed change creates none and a retried one cannot create duplicates. Recipients follow the existing responsibility rules: new or reassigned work → assignee; rejection → project Manager; submission → reviewer; changes requested and approval → assignee; blocker reported or resolver changed → named resolver; blocker resolved → assignee; emergency responsibility removal → the project's Manager; project transfer → incoming Manager. You are never notified about your own action. If you lose access to a project, its notifications stay in your inbox but show no details or links.
+
+The unread count is rendered with each page and re-read after in-app actions, navigation and when the window regains focus. There is no polling or WebSocket.
+
+### Deadline reminders
+
+```
+npm run notifications:remind
+```
+
+The command reads the current date in Asia/Kolkata and creates any missing reminders, then exits:
+
+- **Due soon**: once, when a nonterminal task is due within the next two calendar days (including today).
+- **Overdue**: once, after the due date. To avoid flooding inboxes on a first run, only deadlines missed within the last seven days are reminded.
+
+The reminder goes to the task's current next-action owner (assignee, reviewer, blocker resolver or Manager). When someone other than the accepted assignee holds the next action, the assignee also gets a reminder that says who it is waiting on. Completed and cancelled tasks, and tasks in completed or cancelled projects, are skipped. Each reminder is unique per task, recipient, due date and type, so repeated or overlapping runs are safe, and moving a due date makes the new date eligible again.
+
+**Reminders are not automatic yet.** Nothing runs the command until a scheduler is configured during deployment (M15). Schedule it once a day shortly after midnight Asia/Kolkata from the application directory with the production `.env`, for example cron `5 0 * * *` with `TZ=Asia/Kolkata`, or a Windows Task Scheduler daily task running `npm run notifications:remind`. It needs only database access: no browser, worker, queue or Redis.
+
+See [M02 authentication notes](docs/milestone-02.md), [M03 implementation notes](docs/milestone-03.md), [M04 implementation notes](docs/milestone-04.md), [M05 implementation notes](docs/milestone-05.md), [M06 implementation notes](docs/milestone-06.md), [M07 implementation notes](docs/milestone-07.md), [M08 implementation notes](docs/milestone-08.md), [M09 implementation notes](docs/milestone-09.md), [M10 implementation notes](docs/milestone-10.md), [M11 implementation notes](docs/milestone-11.md), [M12 implementation notes](docs/milestone-12.md) and [M13 implementation notes](docs/milestone-13.md).

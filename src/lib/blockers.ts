@@ -7,6 +7,7 @@ import { blockerSchema } from "./blocker-validation";
 import { stopWorkSessions } from "./work-session-control";
 import { blockerInclude, publicBlocker } from "./blocker-data";
 import { workClock } from "./work-clock";
+import { notifyEvent, taskEventDrafts } from "./notifications";
 
 export async function changeBlocker(
   db: PrismaClient,
@@ -52,6 +53,7 @@ export async function changeBlocker(
       });
       const now = await workClock(tx);
       let blockerId: string;
+      let resolverId: string | undefined;
       let action: Prisma.AdminActivityCreateInput["action"];
       let details: Prisma.InputJsonObject;
       if (data.action === "report") {
@@ -101,6 +103,7 @@ export async function changeBlocker(
           `Blocker reported: ${data.reason}`,
         );
         blockerId = made.id;
+        resolverId = resolver.id;
         action = "blocker_reported";
         details = {
           name: task.title,
@@ -139,6 +142,7 @@ export async function changeBlocker(
             data: { resolverId: resolver.id, resolverUnavailableAt: null },
           });
           action = "blocker_resolver_changed";
+          resolverId = resolver.id;
           details = {
             name: task.title,
             reason: data.reason,
@@ -202,7 +206,7 @@ export async function changeBlocker(
           };
         }
       }
-      await tx.adminActivity.create({
+      const activity = await tx.adminActivity.create({
         data: {
           actorId: actor.id,
           projectId,
@@ -211,6 +215,11 @@ export async function changeBlocker(
           details: { ...details, blockerId },
         },
       });
+      await notifyEvent(
+        tx,
+        { activityId: activity.id, actorId: actor.id },
+        taskEventDrafts(action, actor.name, project, task, { resolverId }),
+      );
       await tx.project.update({
         where: { id: projectId, version: data.version },
         data: { version: { increment: 1 } },

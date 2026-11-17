@@ -23,7 +23,8 @@
     "db:generate": "prisma generate",
     "postinstall": "prisma generate",
     "auth:bootstrap": "tsx scripts/bootstrap-admin.ts",
-    "test:auth": "node --env-file=.env --import tsx scripts/run-auth-tests.ts integration"
+    "test:auth": "node --env-file=.env --import tsx scripts/run-auth-tests.ts integration",
+    "notifications:remind": "node --env-file=.env --import tsx scripts/notifications-remind.ts"
   },
   "dependencies": {
     "@better-auth/prisma-adapter": "^1.7.14",

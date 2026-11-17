@@ -8,6 +8,7 @@ import { clearAssignment } from "./assignment-rules";
 import { lifecycleSchema } from "./lifecycle-validation";
 import { assignmentSnapshot, assignmentPeople } from "./assignment-data";
 import { stopWorkSessions } from "./work-session-control";
+import { notifyEvent, taskEventDrafts } from "./notifications";
 
 export async function changeLifecycle(
   db: PrismaClient,
@@ -240,9 +241,14 @@ export async function changeLifecycle(
       };
       if (data.action === "reopen")
         details.nextAssignment = assignmentSnapshot(next);
-      await tx.adminActivity.create({
+      const activity = await tx.adminActivity.create({
         data: { actorId: actor.id, projectId, taskId, action, details },
       });
+      await notifyEvent(
+        tx,
+        { activityId: activity.id, actorId: actor.id },
+        taskEventDrafts(action, actor.name, project, next),
+      );
       await tx.project.update({
         where: { id: projectId, version: data.version },
         data: { version: { increment: 1 } },
