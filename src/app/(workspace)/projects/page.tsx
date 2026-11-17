@@ -21,11 +21,7 @@ export default async function ProjectsPage({
   };
   return (
     <>
-      <PageHeader
-        eyebrow="Workspace"
-        title="Projects"
-        description="Projects, people and delivery checkpoints for S&S."
-      />
+      <PageHeader title="Projects" />
       <Suspense fallback={<LoadingState />}>
         <ProjectContent query={query} />
       </Suspense>

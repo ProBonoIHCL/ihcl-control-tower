@@ -1,5 +1,4 @@
 import {
-  House,
   ListTodo,
   FolderKanban,
   Users,
@@ -9,45 +8,33 @@ import {
 
 export const sections = [
   {
-    href: "/",
-    title: "Home",
-    icon: House,
-    description: "Your starting point for a clearer working day.",
-  },
-  {
     href: "/my-work",
     title: "My Work",
     icon: ListTodo,
-    description: "A focused place for your responsibilities and next actions.",
+    description: "Your tasks, deadlines and plan.",
   },
   {
     href: "/projects",
     title: "Projects",
     icon: FolderKanban,
-    description: "Bring work, milestones and delivery into focus.",
+    description: "Projects, milestones and tasks.",
   },
   {
     href: "/team",
     title: "Team",
     icon: Users,
-    description: "Find your teams and the people you work with.",
-    empty: "Better coordination starts here",
-    detail:
-      "People, teams and responsibilities will appear here once team management is available.",
+    description: "Your teams and their members.",
   },
   {
     href: "/reports",
     title: "Reports",
     icon: ChartNoAxesCombined,
-    description: "Understand delivery through real work and real records.",
+    description: "Project delivery and team workload.",
   },
   {
     href: "/settings",
     title: "Settings",
     icon: Settings2,
-    description: "A simple home for application preferences.",
-    empty: "The essentials, kept simple",
-    detail:
-      "Account and organization settings will become available in later milestones.",
+    description: "Your account and administration.",
   },
 ] as const;

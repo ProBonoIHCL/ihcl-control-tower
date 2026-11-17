@@ -52,7 +52,7 @@ export async function saveTaskPlan(
       )
         throw new AccountError(
           409,
-          "Only current, nonterminal assignments may be planned.",
+          "Only open tasks assigned to you can be planned.",
         );
       const key = { employeeId: actor.id, taskId: task.id };
       const prior = await tx.taskPlan.findUnique({

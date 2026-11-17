@@ -101,8 +101,7 @@ export function presentActivity(row: ActivitySource, submission?: Submission) {
   if (typeof d.resolverName === "string")
     details.push(`Resolver: ${d.resolverName}`);
   if (d.managerOverride === true) details.push("Manager override recorded.");
-  if (d.onBehalf === true)
-    details.push("Reported by the Manager on behalf of the task.");
+  if (d.onBehalf === true) details.push("Reported by the Manager.");
   if (submission) {
     if (row.action === "task_submitted") details.push(submission.note);
     else if (submission.reviewNote) details.push(submission.reviewNote);

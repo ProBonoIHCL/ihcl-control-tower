@@ -18,13 +18,11 @@ export function WorkspaceStart({ task }: { task: Task }) {
               action: resume ? "resume" : "start",
               version: task.project.version,
             },
-            resume
-              ? "Work resumed. Start a timer when ready."
-              : "Work started. Start a timer when ready.",
+            resume ? "Work resumed." : "Work started.",
           )
         }
       >
-        {resume ? "Resume After Changes" : "Start Work"}
+        {resume ? "Resume work" : "Start work"}
       </Button>
     </div>
   );
@@ -41,14 +39,12 @@ export function PlanTask({ task, today }: { task: Task; today: string }) {
         version: task.planVersion,
         plannedDate,
       },
-      plannedDate
-        ? "Personal plan saved. Task commitments are unchanged."
-        : "Removed from your plan.",
+      plannedDate ? "Plan saved." : "Removed from your plan.",
     );
   return (
     <details className="text-sm">
       <summary className="cursor-pointer py-2 font-medium">
-        {task.plan ? "Change personal plan" : "Plan this task"}
+        {task.plan ? "Change plan" : "Plan this task"}
       </summary>
       <div className="mt-3 space-y-3">
         {feedback}
@@ -67,14 +63,14 @@ export function PlanTask({ task, today }: { task: Task; today: string }) {
             className="flex flex-wrap items-end gap-3"
           >
             <Field
-              label="Planned work date"
+              label="Plan for"
               name="plannedDate"
               type="date"
               required
               value={task.plan?.plannedDate.slice(0, 10) ?? today}
             />
             <Button type="submit" variant="outline">
-              Save planned date
+              Save
             </Button>
           </fieldset>
         </form>

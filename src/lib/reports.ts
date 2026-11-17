@@ -149,7 +149,7 @@ export async function reports(
       if (!canViewReports(actor))
         throw new AccountError(
           403,
-          "Management reports require a Manager or Department Head role.",
+          "Reports are available to Managers and Department Heads.",
         );
       const role = primaryRole(actor),
         now = await workClock(tx),

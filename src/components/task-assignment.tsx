@@ -45,7 +45,7 @@ export function AssignmentAcknowledgement({
                 version,
                 reason: new FormData(e.currentTarget).get("reason"),
               },
-              "Assignment rejected. The next action is with the project Manager.",
+              "Assignment rejected.",
             );
           }}
         >
@@ -88,21 +88,19 @@ export function TaskAssignment({ data }: { data: TaskView }) {
         <Badge>{assignmentLabels[t.assignmentStatus]}</Badge>
       </div>
       <p className="mb-5 break-words rounded-lg bg-accent p-4 text-sm">
-        <strong>Action Required By:</strong> {t.actionOwner?.name ?? "Nobody"}
+        <strong>Next action:</strong> {t.actionOwner?.name ?? "None"}
       </p>
       {t.assignmentStatus === "accepted" &&
         !t.reviewerId &&
         t.status !== "completed" &&
         t.status !== "cancelled" && (
           <p className="mb-5 rounded-lg border border-border p-4 text-sm">
-            Manager action required: an eligible reviewer must be selected
-            before this work can continue. Use Change reviewer; if none is
-            available, add an eligible project member first.
+            This task needs a reviewer before work can continue.
           </p>
         )}
       <dl className="grid gap-4 text-sm sm:grid-cols-2">
         {[
-          ["Assignee / accountable owner", t.assignee?.name ?? "Unassigned"],
+          ["Assignee", t.assignee?.name ?? "Unassigned"],
           ["Reviewer", t.reviewer?.name ?? "Not assigned"],
           ["Assigned by", t.assignedBy?.name ?? "Not assigned"],
           [
@@ -122,9 +120,6 @@ export function TaskAssignment({ data }: { data: TaskView }) {
           Rejection reason: {t.rejectionReason}
         </p>
       )}
-      <p className="mt-4 text-xs leading-5 text-muted-foreground">
-        Acknowledgement confirms the assignment. It does not start work.
-      </p>
       <div className="mt-5">
         {feedback}
         {data.canAcknowledge && (
@@ -156,7 +151,7 @@ export function TaskAssignment({ data }: { data: TaskView }) {
                     ? { reason: values.get("reason") }
                     : {}),
                 },
-                "Assignment sent for acknowledgement.",
+                "Task assigned.",
               );
             }}
           >
@@ -176,21 +171,20 @@ export function TaskAssignment({ data }: { data: TaskView }) {
               {t.status !== "open" && (
                 <div className="sm:col-span-2">
                   <Field
-                    label="Active work reassignment reason"
+                    label="Reason for reassigning"
                     name="reason"
                     multiline
                     required
                     maxLength={1000}
                   />
                   <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                    Reassignment returns this task to Open, withdraws any
-                    pending review and requires fresh acknowledgement. Previous
-                    work and submissions remain in history.
+                    The task goes back to Open and the new assignee must accept
+                    it.
                   </p>
                 </div>
               )}
               <Choice
-                label="Assignment reviewer"
+                label="Reviewer"
                 name="reviewerId"
                 value={t.reviewerId ?? p.managerId}
               >

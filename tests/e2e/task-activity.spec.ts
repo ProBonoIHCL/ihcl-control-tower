@@ -110,7 +110,7 @@ test("manager and employee discuss a task in one chronological feed without chan
       .getByLabel("Comment", { exact: true })
       .fill("Please attach the approved evidence before review.");
     await managerActivity
-      .getByRole("button", { name: "Post Comment", exact: true })
+      .getByRole("button", { name: "Post comment", exact: true })
       .click();
     await expect(
       managerActivity.getByText(
@@ -161,11 +161,11 @@ test("manager and employee discuss a task in one chronological feed without chan
     });
     await employeeActivity.getByLabel("Comment", { exact: true }).fill(reply);
     await employeeActivity
-      .getByRole("button", { name: "Post Comment", exact: true })
+      .getByRole("button", { name: "Post comment", exact: true })
       .click();
     await expect(employeeActivity.getByRole("alert")).toBeVisible();
     await employeeActivity
-      .getByRole("button", { name: "Post Comment", exact: true })
+      .getByRole("button", { name: "Post comment", exact: true })
       .click();
     await expect(
       employeeActivity.getByText(reply, { exact: true }),
@@ -221,7 +221,7 @@ test("manager and employee discuss a task in one chronological feed without chan
       page
         .getByRole("region", { name: "Task assignment", exact: true })
         .locator("p")
-        .filter({ hasText: "Action Required By:" }),
+        .filter({ hasText: "Next action:" }),
     ).toContainText(person.name);
     const feed = await (
       await page.request.get(`${api}/activity?filter=comments`)

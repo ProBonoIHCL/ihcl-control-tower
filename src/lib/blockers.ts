@@ -69,7 +69,7 @@ export async function changeBlocker(
         )
           throw new AccountError(
             409,
-            "Report blockers on eligible In Progress work. Resolve assignment/reviewer issues and release an On Hold project first.",
+            "Blockers can be reported only on In Progress tasks that have a reviewer, in a project that isn't On Hold.",
           );
         await eligibleMember(tx, projectId, task.assigneeId);
         await eligibleMember(tx, projectId, task.reviewerId);
@@ -157,7 +157,7 @@ export async function changeBlocker(
             )
               throw new AccountError(
                 403,
-                "Only the eligible current resolver or designated project Manager may resolve this blocker.",
+                "Only the resolver or the project Manager can resolve this blocker.",
               );
             if (
               task.assignmentStatus !== "accepted" ||
@@ -166,7 +166,7 @@ export async function changeBlocker(
             )
               throw new AccountError(
                 409,
-                "Manager action required: resolve the assignment and reviewer first.",
+                "The Manager needs to fix the assignment and reviewer first.",
               );
             await eligibleMember(tx, projectId, task.assigneeId);
             await eligibleMember(tx, projectId, task.reviewerId);

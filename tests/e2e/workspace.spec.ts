@@ -75,7 +75,7 @@ test("personal workspace supports acknowledgement, planning, timing and the revi
     ).toBe(200);
     await employee.goto("/my-work");
     const needs = employee.getByRole("region", {
-        name: "Needs My Action",
+        name: "Needs my action",
         exact: true,
       }),
       item = needs.getByRole("article").filter({
@@ -86,7 +86,7 @@ test("personal workspace supports acknowledgement, planning, timing and the revi
       .getByRole("button", { name: "Accept assignment", exact: true })
       .click();
     await expect(item).toContainText("Ready to Start");
-    await item.getByRole("button", { name: "Start Work", exact: true }).click();
+    await item.getByRole("button", { name: "Start work", exact: true }).click();
     await expect(item).toContainText("In Progress");
     await item.getByText("Plan this task", { exact: true }).click();
     expect(
@@ -117,7 +117,7 @@ test("personal workspace supports acknowledgement, planning, timing and the revi
       .getByRole("button", { name: "Plan for today", exact: true })
       .click();
     const plan = employee.getByRole("region", {
-      name: "Today's Plan",
+      name: "Today's plan",
       exact: true,
     });
     await expect(
@@ -166,7 +166,7 @@ test("personal workspace supports acknowledgement, planning, timing and the revi
       .getByRole("button", { name: "Stop timer", exact: true })
       .click();
     await expect(
-      timer.getByText("No Running or Paused timer.", { exact: true }),
+      timer.getByText("No timer running.", { exact: true }),
     ).toBeVisible();
     expect(
       (await (await employee.request.get("/api/my-work")).json()).time
@@ -186,23 +186,21 @@ test("personal workspace supports acknowledgement, planning, timing and the revi
     });
     await employee.goto("/my-work?q=ignored&q=Workspace&status=in_progress");
     const active = employee.getByRole("region", {
-      name: "My Active Tasks",
+      name: "My active tasks",
       exact: true,
     });
-    await expect(
-      active.getByLabel("Search my active tasks", { exact: true }),
-    ).toHaveValue("Workspace");
+    await expect(active.getByLabel("Search", { exact: true })).toHaveValue(
+      "Workspace",
+    );
     await expect(
       active.getByRole("link", { name: title, exact: true }),
     ).toBeVisible();
     await active
-      .getByLabel("Search my active tasks", { exact: true })
+      .getByLabel("Search", { exact: true })
       .fill("No matching personal work");
-    await active
-      .getByRole("button", { name: "Filter tasks", exact: true })
-      .click();
+    await active.getByRole("button", { name: "Filter", exact: true }).click();
     await expect(
-      active.getByText("No active tasks match these filters.", { exact: true }),
+      active.getByText("No matching tasks.", { exact: true }),
     ).toBeVisible();
     await employee.goto(url);
     const lifecycle = employee.getByRole("region", {
@@ -223,13 +221,13 @@ test("personal workspace supports acknowledgement, planning, timing and the revi
     await employee.goto("/my-work");
     await expect(
       employee
-        .getByRole("region", { name: "Waiting on Others", exact: true })
+        .getByRole("region", { name: "Waiting on others", exact: true })
         .getByRole("link", { name: title, exact: true }),
     ).toBeVisible();
     await expect(item).toHaveCount(0);
     await page.goto("/my-work");
     let review = page
-      .getByRole("region", { name: "Needs My Action", exact: true })
+      .getByRole("region", { name: "Needs my action", exact: true })
       .getByRole("article")
       .filter({ has: page.getByRole("link", { name: title, exact: true }) });
     await expect(review).toContainText("Review decision required");
@@ -244,7 +242,7 @@ test("personal workspace supports acknowledgement, planning, timing and the revi
       .getByLabel("Required changes", { exact: true })
       .fill("Include the signed results.");
     await reviewer
-      .getByRole("button", { name: "Request Changes", exact: true })
+      .getByRole("button", { name: "Request changes", exact: true })
       .click();
     await expect(
       reviewer.getByLabel("Required changes", { exact: true }),
@@ -252,10 +250,10 @@ test("personal workspace supports acknowledgement, planning, timing and the revi
     await employee.goto("/my-work");
     await expect(item).toContainText("Changes Requested");
     await item
-      .getByRole("button", { name: "Resume After Changes", exact: true })
+      .getByRole("button", { name: "Resume work", exact: true })
       .click();
     await expect(item).toContainText("In Progress");
-    await item.getByRole("link", { name: "Open Task", exact: true }).click();
+    await item.getByRole("link", { name: "Open task", exact: true }).click();
     await submit
       .getByLabel("Submission note", { exact: true })
       .fill("Signed results included.");
@@ -265,7 +263,7 @@ test("personal workspace supports acknowledgement, planning, timing and the revi
     await expect(submit).toHaveCount(0);
     await page.goto("/my-work");
     review = page
-      .getByRole("region", { name: "Needs My Action", exact: true })
+      .getByRole("region", { name: "Needs my action", exact: true })
       .getByRole("article")
       .filter({ has: page.getByRole("link", { name: title, exact: true }) });
     await review

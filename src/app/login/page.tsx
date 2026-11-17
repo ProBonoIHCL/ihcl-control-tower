@@ -28,28 +28,19 @@ export default function LoginPage() {
             Confident delivery.
           </h2>
           <p className="mt-6 text-base leading-8 text-muted-foreground">
-            A shared workspace for the S&S department. Know who owns the work
-            and who needs to take the next step.
+            Know who owns the work and who needs to take the next step.
           </p>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Internal department workspace
-        </p>
+        <span />
       </section>
       <section className="flex items-center justify-center p-6 py-12 sm:p-12">
         <div className="w-full max-w-sm">
           <p className="mb-12 text-sm font-semibold text-primary lg:hidden">
             IHCL S&S Control Tower
           </p>
-          <p className="text-xs font-semibold uppercase tracking-[.16em] text-primary">
-            Welcome back
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight">
-            Sign in to your workspace
+          <h1 className="mb-8 text-3xl font-semibold tracking-tight">
+            Sign in
           </h1>
-          <p className="mb-8 mt-3 text-sm leading-6 text-muted-foreground">
-            Use your administrator-provided account to continue.
-          </p>
           <LoginForm />
         </div>
       </section>

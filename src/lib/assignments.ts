@@ -107,7 +107,7 @@ export async function changeAssignment(
         if (task.status !== "open" && !data.reason)
           throw new AccountError(
             400,
-            "Give a reason to reassign active work. It returns to Open and requires fresh acknowledgement.",
+            "Give a reason for reassigning this task.",
           );
         const assignee = await eligibleMember(tx, projectId, data.assigneeId);
         const reviewer = await eligibleMember(
@@ -118,7 +118,7 @@ export async function changeAssignment(
         if (assignee.id === reviewer.id)
           throw new AccountError(
             409,
-            "Assignee and reviewer must differ. Choose another eligible reviewer for a self-assignment.",
+            "The assignee and reviewer must be different people.",
           );
         await stopWorkSessions(
           tx,
@@ -176,7 +176,7 @@ export async function changeAssignment(
         if (!task.reviewerId)
           throw new AccountError(
             409,
-            "Ask the project Manager to select an eligible reviewer.",
+            "Ask the project Manager to choose a reviewer.",
           );
         await eligibleMember(tx, projectId, task.reviewerId);
         update = {

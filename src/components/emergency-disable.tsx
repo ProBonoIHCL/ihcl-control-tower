@@ -17,13 +17,12 @@ export function EmergencyDisable({
   return (
     <details className="mt-5 border-t border-border pt-4">
       <summary className="cursor-pointer text-sm font-medium">
-        Emergency access removal
+        Emergency disable
       </summary>
       <p className="my-4 text-xs leading-6 text-muted-foreground">
-        Use for urgent security deactivation. All sessions are revoked and
-        outstanding assignments/reviews return to the project Manager. If this
-        user manages open projects, select an active replacement Manager; their
-        projects will be transferred as part of disabling.
+        Signs the user out everywhere and returns their open work to each
+        project Manager. If they manage open projects, choose a replacement
+        Manager.
       </p>
       <form
         aria-label={`Emergency disable ${email}`}
@@ -42,7 +41,7 @@ export function EmergencyDisable({
         <fieldset disabled={pending} className="contents">
           <div className="sm:col-span-2">
             <Field
-              label="Security deactivation reason"
+              label="Reason"
               name="reason"
               multiline
               required
@@ -50,13 +49,11 @@ export function EmergencyDisable({
             />
           </div>
           <Choice
-            label="Replacement project Manager (if needed)"
+            label="Replacement Manager"
             name="replacementManagerId"
             required={false}
           >
-            <option value="">
-              Choose when this user manages open projects
-            </option>
+            <option value="">Not needed</option>
             {managers
               .filter((m) => m.id !== userId)
               .map((m) => (

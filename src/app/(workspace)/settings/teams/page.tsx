@@ -13,10 +13,7 @@ export default async function TeamsPage() {
   });
   return (
     <>
-      <PageHeader
-        title="Manage teams"
-        description="Organize the S&S department into practical teams. Keep membership and ownership clear."
-      />
+      <PageHeader title="Manage teams" />
       <TeamAdministration teams={teams} accounts={accounts} />
     </>
   );

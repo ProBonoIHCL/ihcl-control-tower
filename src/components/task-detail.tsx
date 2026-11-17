@@ -28,15 +28,17 @@ export function TaskDetail({ data }: { data: TaskView }) {
         className="inline-block text-sm text-primary underline underline-offset-4"
         href={`/projects/${p.id}#tasks`}
       >
-        Back to project tasks
+        Back to project
       </Link>
       <header>
         <div className="mb-3 flex flex-wrap gap-2">
           <Badge>{taskDisplayStatus(t)}</Badge>
-          {t.blocker && <Badge>Blocked</Badge>}
           <Badge>{priorityLabels[t.priority]}</Badge>
           {t.parentTaskId && <Badge>Subtask</Badge>}
-          {isTaskOverdue(t.dueDate, t.status) && <Badge>Overdue</Badge>}
+          {t.blocker && <Badge tone="alert">Blocked</Badge>}
+          {isTaskOverdue(t.dueDate, t.status) && (
+            <Badge tone="alert">Overdue</Badge>
+          )}
         </div>
         <h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">
           {t.title}
@@ -189,8 +191,7 @@ export function TaskDetail({ data }: { data: TaskView }) {
             Cancel this task
           </summary>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            Cancellation retains this record and makes it read-only. Cancel any
-            open subtasks individually first.
+            Cancel any open subtasks first. This cannot be undone.
           </p>
           <form
             aria-label="Cancel task"

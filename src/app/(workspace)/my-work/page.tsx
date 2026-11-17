@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { headers } from "next/headers";
 import { requireUser } from "@/lib/auth-session";
 import { getDatabase } from "@/lib/db";
@@ -21,18 +20,8 @@ export default async function MyWork({
   const data = await myWork(getDatabase(), await headers(), query);
   return (
     <>
-      <PageHeader
-        eyebrow="Workspace"
-        title="My Work"
-        description="Your next actions, commitments and personal plan — in one place."
-      />
+      <PageHeader title="My Work" />
       <MyWorkList data={data} />
-      <Link
-        className="mt-6 inline-block text-sm text-primary underline underline-offset-4"
-        href="/"
-      >
-        Back to home
-      </Link>
     </>
   );
 }

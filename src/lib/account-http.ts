@@ -7,7 +7,7 @@ export function checkMutationOrigin(request: Request) {
     request.headers.get("origin") !== origin ||
     !request.headers.get("content-type")?.startsWith("application/json")
   ) {
-    throw new AccountError(403, "Request not permitted.");
+    throw new AccountError(403, "You don't have permission to do this.");
   }
 }
 

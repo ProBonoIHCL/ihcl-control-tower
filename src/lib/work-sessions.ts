@@ -9,10 +9,7 @@ import { closeRunningInterval } from "./work-session-control";
 import { workClock } from "./work-clock";
 export class ActiveWorkSessionError extends AccountError {
   constructor(readonly activeTaskPath: string) {
-    super(
-      409,
-      "A Running or Paused session already exists. Open your active timer before starting another.",
-    );
+    super(409, "You already have a timer running. Stop it first.");
   }
 }
 export async function changeWorkSession(
@@ -44,7 +41,10 @@ export async function changeWorkSession(
         });
         if (previous) {
           if (previous.employeeId !== actor.id || previous.taskId !== taskId)
-            throw new AccountError(409, "This Start request cannot be reused.");
+            throw new AccountError(
+              409,
+              "This timer was already started. Refresh the page.",
+            );
           return { id: previous.id };
         }
       }
@@ -143,23 +143,23 @@ export async function changeWorkSession(
       if (task.assigneeId !== actor.id || task.assignmentStatus !== "accepted")
         throw new AccountError(
           403,
-          "Only the current accepted assignee may operate this task timer.",
+          "Only the assignee can use this task's timer.",
         );
       if (task.status !== "in_progress" || project.status === "on_hold")
         throw new AccountError(
           409,
-          "Start Work first. Timers require an In Progress task and a project that is not On Hold.",
+          "Start work on this task before using the timer.",
         );
       if (await tx.taskBlocker.count({ where: { taskId, status: "open" } }))
         throw new AccountError(
           409,
-          "Resolve the open blocker before recording work. No timer restarts automatically.",
+          "Resolve the blocker before recording time.",
         );
       await eligibleMember(tx, projectId, actor.id);
       if (!task.reviewerId)
         throw new AccountError(
           409,
-          "Ask the project Manager to resolve the missing reviewer before recording work.",
+          "Ask the project Manager to choose a reviewer before recording time.",
         );
       await eligibleMember(tx, projectId, task.reviewerId);
       const now = await workClock(tx);
@@ -212,7 +212,10 @@ export async function changeWorkSession(
         (data.action === "pause" && session.state !== "running") ||
         (data.action === "resume" && session.state !== "paused")
       )
-        throw new AccountError(409, "This timer is not in the required state.");
+        throw new AccountError(
+          409,
+          "This timer can't do that right now. Refresh the page.",
+        );
       const recordedMilliseconds =
         data.action === "resume"
           ? session.recordedMilliseconds

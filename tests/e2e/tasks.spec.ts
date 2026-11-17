@@ -77,9 +77,7 @@ test("Manager plans tasks and subtasks while closure and member permissions stay
       );
     await creation.getByLabel("Priority", { exact: true }).selectOption("high");
     await creation.getByLabel("Due date (optional)").fill("2026-11-15");
-    await creation
-      .getByLabel("Estimated effort in hours (optional)")
-      .fill("2.75");
+    await creation.getByLabel("Estimated hours (optional)").fill("2.75");
     await creation
       .getByLabel("Milestone (optional)")
       .selectOption({ label: "Briefing approved" });
@@ -112,7 +110,7 @@ test("Manager plans tasks and subtasks while closure and member permissions stay
     const edit = page.getByRole("form", { name: "Edit task", exact: true });
     await edit.getByLabel("Priority", { exact: true }).selectOption("critical");
     await edit.getByLabel("Due date (optional)").fill("2026-11-20");
-    await edit.getByLabel("Estimated effort in hours (optional)").fill("3.5");
+    await edit.getByLabel("Estimated hours (optional)").fill("3.5");
     await edit.getByRole("button", { name: "Save task", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("Task updated");
     await expect(
@@ -162,7 +160,7 @@ test("Manager plans tasks and subtasks while closure and member permissions stay
       .selectOption({ label: "Briefing approved" });
     await filters.getByLabel("Sort tasks").selectOption("priority");
     await filters
-      .getByRole("button", { name: "Apply task filters", exact: true })
+      .getByRole("button", { name: "Apply filters", exact: true })
       .click();
     const taskSection = page.getByRole("region", {
       name: "Project tasks",

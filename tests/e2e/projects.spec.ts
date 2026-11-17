@@ -116,7 +116,7 @@ test("project delivery, member access, milestones and management transfer work o
         .selectOption(newStatus);
       if (newStatus === "cancelled")
         await edit
-          .getByLabel("Cancellation reason (required when cancelled)")
+          .getByLabel("Cancellation reason")
           .fill("Consultation no longer needed; delivery criteria unchanged.");
       await edit
         .getByRole("button", { name: "Save milestone", exact: true })
@@ -144,7 +144,7 @@ test("project delivery, member access, milestones and management transfer work o
       exact: true,
     });
     await transfer
-      .getByLabel("New project manager")
+      .getByLabel("New Project Manager")
       .selectOption({ label: "Transfer Manager" });
     await transfer
       .getByRole("button", { name: "Transfer management", exact: true })
@@ -176,7 +176,7 @@ test("project delivery, member access, milestones and management transfer work o
       .click();
     await expect(
       incoming.getByText(
-        "This project is retained as read-only history. Reopening is not supported.",
+        "This project is closed and can no longer be changed.",
       ),
     ).toBeVisible();
     await expect(

@@ -149,7 +149,7 @@ test("task timer survives pause, refresh, disconnect and reauthentication, and s
     ).toBe(200);
     await employee.goto("/my-work");
     const progress = employee
-      .getByRole("region", { name: "Needs My Action", exact: true })
+      .getByRole("region", { name: "Needs my action", exact: true })
       .getByRole("article")
       .filter({
         has: employee.getByRole("link", { name: title, exact: true }),
@@ -166,7 +166,7 @@ test("task timer survives pause, refresh, disconnect and reauthentication, and s
       await expectStableTimerPage(employee, ownTimer);
     });
     await ownTimer
-      .getByRole("link", { name: "Open active task", exact: true })
+      .getByRole("link", { name: "Open task", exact: true })
       .click();
     const timer = employee.getByRole("region", {
       name: "Task work timer",
@@ -208,7 +208,7 @@ test("task timer survives pause, refresh, disconnect and reauthentication, and s
       .getByRole("button", { name: "Stop timer", exact: true })
       .click();
     await expect(
-      timer.getByText("No Running or Paused timer.", { exact: true }),
+      timer.getByText("No timer running.", { exact: true }),
     ).toBeVisible();
     const stopped = await (await employee.request.get(timerPath)).json();
     expect(stopped.sessions).toHaveLength(1);
@@ -229,7 +229,7 @@ test("task timer survives pause, refresh, disconnect and reauthentication, and s
       .getByLabel("Corrected duration (HH:MM:SS)", { exact: true })
       .fill("00:00:00");
     await correction
-      .getByLabel("Time correction reason", { exact: true })
+      .getByLabel("Reason for correction", { exact: true })
       .fill("Forgotten recording period removed after verification.");
     await correction
       .getByRole("button", { name: "Save time correction", exact: true })
@@ -284,7 +284,7 @@ test("task timer survives pause, refresh, disconnect and reauthentication, and s
       .getByRole("button", { name: "Submit for Review", exact: true })
       .click();
     await expect(
-      timer.getByText("No Running or Paused timer.", { exact: true }),
+      timer.getByText("No timer running.", { exact: true }),
     ).toBeVisible();
     const final = await (await employee.request.get(timerPath)).json();
     expect(final.sessions).toHaveLength(2);
@@ -313,9 +313,7 @@ test("task timer survives pause, refresh, disconnect and reauthentication, and s
       fullPage: true,
     });
     await employee.goto("/my-work");
-    await expect(
-      ownTimer.getByText(/Today.s recorded work time/),
-    ).toBeVisible();
+    await expect(ownTimer.getByText(/Recorded today/)).toBeVisible();
     await ownTimer.getByText("My session history", { exact: true }).click();
     await expect(
       ownTimer.getByRole("article").filter({ hasText: title }),

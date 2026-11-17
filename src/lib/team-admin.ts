@@ -158,7 +158,7 @@ export async function changeOperationalRole(
           tx,
           actor.id,
           { employeeId: userId },
-          "Operational role no longer permits time recording.",
+          "Your role can't record time.",
         );
       await tx.user.update({
         where: { id: userId },

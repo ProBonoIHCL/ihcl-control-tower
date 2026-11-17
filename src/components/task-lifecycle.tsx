@@ -37,7 +37,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
             disabled={pending}
             onClick={() => act({ action: "start" }, "Work started.")}
           >
-            Start Work
+            Start work
           </Button>
         )}
         {data.canExecute && t.status === "changes_requested" && (
@@ -47,7 +47,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
               act({ action: "resume" }, "Work resumed after changes.")
             }
           >
-            Resume After Changes
+            Resume work
           </Button>
         )}
         {data.canExecute && t.status === "in_progress" && (
@@ -75,7 +75,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
                   maxLength={3000}
                 />
                 <Button type="submit" variant="outline">
-                  Add Progress Update
+                  Add progress update
                 </Button>
               </fieldset>
             </form>
@@ -117,15 +117,11 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
         )}
         {t.status === "in_review" && !data.canReview && (
           <p className="text-sm text-muted-foreground">
-            The next action is with{" "}
-            {t.reviewer?.name ?? "the project Manager for reviewer resolution"}.
+            The next action is with {t.reviewer?.name ?? "the project Manager"}.
           </p>
         )}
         {data.canReview && data.currentSubmissionId && (
           <div className="space-y-6">
-            <p className="text-sm text-muted-foreground">
-              Review the latest active submission below before deciding.
-            </p>
             <form
               key={`approve-${p.version}`}
               aria-label="Approve submission"
@@ -163,7 +159,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
                     submissionId: data.currentSubmissionId,
                     note: new FormData(e.currentTarget).get("note"),
                   },
-                  "Changes requested. The next action is with the employee.",
+                  "Changes requested.",
                 );
               }}
             >
@@ -176,7 +172,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
                   maxLength={5000}
                 />
                 <Button type="submit" variant="outline">
-                  Request Changes
+                  Request changes
                 </Button>
               </fieldset>
             </form>
@@ -194,7 +190,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
                   action: "reopen",
                   reason: new FormData(e.currentTarget).get("reason"),
                 },
-                "Completed task reopened. Previous review history is preserved.",
+                "Task reopened.",
               );
             }}
           >
@@ -207,7 +203,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
                 maxLength={1000}
               />
               <Button type="submit" variant="outline">
-                Reopen Completed Task
+                Reopen task
               </Button>
             </fieldset>
           </form>
@@ -218,8 +214,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
           t.status !== "in_review" &&
           !t.completedAt && (
             <p className="text-sm text-muted-foreground">
-              Work actions are available to the accepted assignee. Completed and
-              cancelled work is read-only.
+              Only the assignee can work on this task.
             </p>
           )}
       </section>
@@ -286,9 +281,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
                 </p>
               )}
               {!s.decision && !s.invalidatedAt && (
-                <p className="text-muted-foreground">
-                  Awaiting a decision from the current named reviewer.
-                </p>
+                <p className="text-muted-foreground">Awaiting review.</p>
               )}
             </li>
           ))}
@@ -302,7 +295,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
               <Link
                 href={`?historyPage=${data.historyPage}&submissionPage=${data.submissionPage - 1}`}
               >
-                Previous submissions
+                Previous
               </Link>
             </Button>
           ) : (
@@ -313,7 +306,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
               <Link
                 href={`?historyPage=${data.historyPage}&submissionPage=${data.submissionPage + 1}`}
               >
-                Next submissions
+                Next
               </Link>
             </Button>
           )}

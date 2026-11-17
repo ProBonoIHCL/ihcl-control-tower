@@ -39,7 +39,7 @@ export default async function ActivityPage({
     <>
       <PageHeader
         title="Administrative activity"
-        description="A simple record of team, membership and role changes."
+        description="Team, membership and role changes."
       />
       <div className="space-y-3">
         {rows.length === 0 && (

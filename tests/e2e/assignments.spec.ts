@@ -69,7 +69,7 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
       exact: true,
     });
     await expect(
-      court.locator("p").filter({ hasText: "Action Required By:" }),
+      court.locator("p").filter({ hasText: "Next action:" }),
     ).toContainText("Test Manager");
     const form = page.getByRole("form", {
       name: "Manage assignment",
@@ -85,11 +85,11 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
       court.getByText("Pending Acceptance", { exact: true }),
     ).toBeVisible();
     await expect(
-      court.locator("p").filter({ hasText: "Action Required By:" }),
+      court.locator("p").filter({ hasText: "Next action:" }),
     ).toContainText("Test User");
     await a.goto("/my-work");
     const pending = a
-      .getByRole("region", { name: "Needs My Action", exact: true })
+      .getByRole("region", { name: "Needs my action", exact: true })
       .getByRole("article")
       .filter({ has: a.getByRole("link", { name: title, exact: true }) });
     await expect(pending).toBeVisible();
@@ -110,7 +110,7 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
     await page.reload();
     await expect(court.getByText("Rejected", { exact: true })).toBeVisible();
     await expect(
-      court.locator("p").filter({ hasText: "Action Required By:" }),
+      court.locator("p").filter({ hasText: "Next action:" }),
     ).toContainText("Test Manager");
     await expect(
       court.locator("dd").filter({ hasText: "Test User" }),
@@ -122,7 +122,7 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
       .getByRole("button", { name: "Resolve rejection", exact: true })
       .click();
     await expect(
-      court.locator("p").filter({ hasText: "Action Required By:" }),
+      court.locator("p").filter({ hasText: "Next action:" }),
     ).toContainText("Second Employee");
     const current = await (
       await page.request.get(`/api/projects/${id}/tasks/${taskId}`)
@@ -137,7 +137,7 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
     ).toBe(403);
     await b.goto("/my-work");
     const bPending = b
-      .getByRole("region", { name: "Needs My Action", exact: true })
+      .getByRole("region", { name: "Needs my action", exact: true })
       .getByRole("article")
       .filter({ has: b.getByRole("link", { name: title, exact: true }) });
     await expect(bPending).toBeVisible();
@@ -156,13 +156,13 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
     ).toHaveCount(0);
     await expect(
       b
-        .getByRole("region", { name: "Needs My Action", exact: true })
+        .getByRole("region", { name: "Needs my action", exact: true })
         .getByRole("link", { name: title, exact: true }),
     ).toBeVisible();
     await page.reload();
     await expect(court.getByText("Accepted", { exact: true })).toBeVisible();
     await expect(
-      court.locator("p").filter({ hasText: "Action Required By:" }),
+      court.locator("p").filter({ hasText: "Next action:" }),
     ).toContainText("Second Employee");
     await expect(
       page.getByText("Assignment accepted", { exact: true }),
@@ -188,21 +188,19 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
         exact: true,
       }),
     });
-    await account
-      .getByText("Emergency access removal", { exact: true })
-      .click();
+    await account.getByText("Emergency disable", { exact: true }).click();
     const emergency = account.getByRole("form", {
       name: `Emergency disable ${process.env.E2E_SECOND_EMPLOYEE_EMAIL}`,
       exact: true,
     });
     await emergency
-      .getByLabel("Security deactivation reason")
+      .getByLabel("Reason")
       .fill("Verification of urgent access revocation");
     await emergency
       .getByRole("button", { name: "Emergency disable account", exact: true })
       .click();
     await expect(a.getByRole("status")).toContainText(
-      "Account emergency disabled",
+      "Account disabled. Open work returned",
     );
     expect(
       (await b.request.get(`/api/projects/${id}/tasks/${taskId}`)).status(),
@@ -212,7 +210,7 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
       court.getByText("Unassigned", { exact: true }).first(),
     ).toBeVisible();
     await expect(
-      court.locator("p").filter({ hasText: "Action Required By:" }),
+      court.locator("p").filter({ hasText: "Next action:" }),
     ).toContainText("Test Manager");
     await expect(
       page.getByText("Assignment returned to manager", { exact: true }),

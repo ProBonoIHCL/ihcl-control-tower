@@ -105,7 +105,7 @@ export function overlappingWork(
   for (const interval of intervals) {
     const end = interval.endedAt ?? now;
     if (previousEnd && interval.startedAt < previousEnd)
-      throw new RangeError("Overlapping active intervals are invalid.");
+      throw new RangeError("Work session times overlap.");
     const duration = millisecondsBetween(interval.startedAt, end),
       retained = duration < budget ? duration : budget;
     const retainedEnd = interval.startedAt.getTime() + Number(retained);

@@ -41,18 +41,21 @@ export function TaskRows({
             <div className="flex flex-wrap gap-2">
               <Badge>{priorityLabels[t.priority]}</Badge>
               <Badge>{taskDisplayStatus(t)}</Badge>
-              {t.blocker && <Badge>Blocked</Badge>}
-              <Badge>{assignmentLabels[t.assignmentStatus]}</Badge>
+              {t.assignmentStatus !== "accepted" && (
+                <Badge>{assignmentLabels[t.assignmentStatus]}</Badge>
+              )}
               {t.parentTaskId && <Badge>Subtask</Badge>}
-              {isTaskOverdue(t.dueDate, t.status) && <Badge>Overdue</Badge>}
+              {t.blocker && <Badge tone="alert">Blocked</Badge>}
+              {isTaskOverdue(t.dueDate, t.status) && (
+                <Badge tone="alert">Overdue</Badge>
+              )}
             </div>
           </div>
           <p className="mt-3 break-words text-sm">
-            <strong>Action Required By:</strong>{" "}
-            {t.actionOwner?.name ?? "Nobody"}
+            <strong>Next action:</strong> {t.actionOwner?.name ?? "None"}
           </p>
           <p className="mt-2 break-words text-xs text-muted-foreground">
-            Assignee / accountable owner: {t.assignee?.name ?? "Unassigned"}
+            Assignee: {t.assignee?.name ?? "Unassigned"}
             {t.reviewer ? ` · Reviewer: ${t.reviewer.name}` : ""}
             {t.assignedBy ? ` · Assigned by: ${t.assignedBy.name}` : ""}
           </p>
@@ -105,12 +108,7 @@ export function ProjectTasks({ data }: { data: TaskList }) {
       aria-label="Project tasks"
       className="scroll-mt-5 space-y-4"
     >
-      <div>
-        <h2 className="text-xl font-semibold">Tasks</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Define planned work, priorities and delivery checkpoints.
-        </p>
-      </div>
+      <h2 className="text-xl font-semibold">Tasks</h2>
       {feedback}
       {data.canManage && (
         <details className="rounded-xl border border-border bg-white p-5">
@@ -199,13 +197,12 @@ export function ProjectTasks({ data }: { data: TaskList }) {
           <option value="yes">Blocked only</option>
         </Choice>
         <Button type="submit" variant="outline">
-          Apply task filters
+          Apply filters
         </Button>
       </form>
       {data.tasks.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border bg-white p-6 text-sm text-muted-foreground">
-          No tasks match this view. Adjust the filters or create a task when
-          authorized.
+          No tasks found.
         </p>
       ) : (
         <TaskRows tasks={data.tasks} projectId={p.id} />
@@ -213,14 +210,14 @@ export function ProjectTasks({ data }: { data: TaskList }) {
       <nav aria-label="Task pagination" className="flex justify-between gap-3">
         {data.page > 1 ? (
           <Button asChild variant="outline">
-            <Link href={pageLink(data.page - 1)}>Previous tasks</Link>
+            <Link href={pageLink(data.page - 1)}>Previous</Link>
           </Button>
         ) : (
           <span />
         )}
         {data.hasNext && (
           <Button asChild variant="outline">
-            <Link href={pageLink(data.page + 1)}>Next tasks</Link>
+            <Link href={pageLink(data.page + 1)}>Next</Link>
           </Button>
         )}
       </nav>

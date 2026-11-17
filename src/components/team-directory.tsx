@@ -7,7 +7,7 @@ export function TeamDirectory({ teams }: { teams: TeamRow[] }) {
     <div className="grid gap-4 lg:grid-cols-2">
       {teams.length === 0 && (
         <p className="rounded-xl border border-border bg-white p-6 text-sm text-muted-foreground">
-          No teams are available in your directory yet.
+          No teams yet.
         </p>
       )}
       {teams.map((team) => (
@@ -28,7 +28,7 @@ export function TeamDirectory({ teams }: { teams: TeamRow[] }) {
             Members
           </h3>
           {team.members.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No visible members.</p>
+            <p className="text-sm text-muted-foreground">No members.</p>
           ) : (
             <ul className="divide-y divide-border">
               {team.members.map(({ user }) => (

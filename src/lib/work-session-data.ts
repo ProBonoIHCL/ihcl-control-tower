@@ -111,9 +111,7 @@ function sessionDto(s: RecordWithTime, now: Date, user: User) {
         ? c.actor
         : { id: "restricted", name: "Project management" },
       createdAt: c.createdAt.toISOString(),
-      reason: visible
-        ? c.reason
-        : "Correction details require current project access.",
+      reason: visible ? c.reason : "You no longer have access to this project.",
       previousMilliseconds: Number(c.previousMilliseconds),
       correctedMilliseconds: Number(c.correctedMilliseconds),
     })),

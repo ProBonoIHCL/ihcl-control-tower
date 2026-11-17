@@ -96,7 +96,7 @@ export function UserAdministration({
     ) {
       form.reset();
       setMessage(
-        "Account created. Share the initial password through your approved private channel and ask the user to change it after signing in.",
+        "Account created. Share the password privately and ask the user to change it.",
       );
     }
   }
@@ -111,9 +111,7 @@ export function UserAdministration({
     ) {
       form.reset();
       setResetId(null);
-      setMessage(
-        "Password reset. All sessions were revoked. Share the replacement password privately.",
-      );
+      setMessage("Password reset. Share the new password privately.");
     }
   }
   return (
@@ -154,9 +152,7 @@ export function UserAdministration({
           </div>
           <PasswordField id="initialPassword" label="Initial password" />
           <p className="text-xs leading-6 text-muted-foreground">
-            Use a unique 12–128 character password. Share it only through an
-            approved private channel. Passwords are cleared from this form after
-            saving.
+            12–128 characters. Share it with the user privately.
           </p>
           <Button type="submit" disabled={pending}>
             {pending ? "Saving…" : "Create account"}
@@ -270,7 +266,7 @@ export function UserAdministration({
                         setMessage(
                           user.banned
                             ? "Account reactivated."
-                            : "Account disabled. All sessions were revoked.",
+                            : "Account disabled.",
                         );
                     }}
                   >
@@ -306,7 +302,7 @@ export function UserAdministration({
                     htmlFor={`role-${user.id}`}
                     className="block text-xs font-medium"
                   >
-                    Operational role
+                    Role
                   </label>
                   <Select
                     key={primaryRole(user)}
@@ -425,7 +421,7 @@ export function UserAdministration({
                   onSave={async (input) => {
                     if (await save(`/api/users/${user.id}`, input))
                       setMessage(
-                        "Account emergency disabled. All sessions were revoked and responsibilities returned to project management.",
+                        "Account disabled. Open work returned to project Managers.",
                       );
                   }}
                 />
@@ -436,18 +432,13 @@ export function UserAdministration({
                   className="mt-6 max-w-md space-y-4 border-t border-border pt-5"
                   aria-label={`Reset password for ${user.email}`}
                 >
-                  <PasswordField
-                    id={`reset-${user.id}`}
-                    label="Replacement password"
-                  />
+                  <PasswordField id={`reset-${user.id}`} label="New password" />
                   <p className="text-xs leading-6 text-muted-foreground">
-                    This revokes every session, including your current session
-                    if you reset your own password. Share the new credential
-                    privately.
+                    The user will be signed out everywhere.
                   </p>
                   <div className="flex gap-3">
                     <Button type="submit" disabled={pending}>
-                      Save replacement password
+                      Save password
                     </Button>
                     <Button
                       type="button"

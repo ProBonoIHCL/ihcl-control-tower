@@ -44,7 +44,7 @@ export function ResolveBlocker({
             note: f.get("note"),
             ...(manager ? { overrideReason: f.get("overrideReason") } : {}),
           },
-          "Blocker resolved. Work timers remain stopped.",
+          "Blocker resolved.",
         );
       }}
     >
@@ -59,14 +59,14 @@ export function ResolveBlocker({
         />
         {manager && (
           <Field
-            label="Manager resolution reason"
+            label="Reason (Manager override)"
             name="overrideReason"
             required
             multiline
             maxLength={3000}
           />
         )}
-        <Button type="submit">Resolve Blocker</Button>
+        <Button type="submit">Resolve blocker</Button>
       </fieldset>
     </form>
   );
@@ -87,32 +87,23 @@ export function TaskBlockers({ data }: { data: TaskView }) {
         <div className="space-y-3 rounded-lg bg-accent p-4 text-sm">
           <p className="font-semibold">Blocked · {blockerTypeLabels[b.type]}</p>
           <p className="whitespace-pre-wrap break-words">{b.reason}</p>
-          <p>Named resolver: {b.resolver.name}</p>
-          <p>Action Required By: {t.actionOwner?.name ?? "Nobody"}</p>
+          <p>Resolver: {b.resolver.name}</p>
           <p>
             Reported by {b.reportedBy.name} · {time(b.reportedAt)}
           </p>
           {(!b.resolverEligible || !t.assigneeId || !t.reviewerId) && (
             <p>
-              Manager action required: resolve unavailable responsibilities
-              before work continues.
+              The Manager needs to fix the assignment before work continues.
             </p>
           )}
-          <p>
-            Recording and submission are unavailable while blocked. Resolving
-            this blocker does not start a timer.
-          </p>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">
-          No open blocker. Work can continue when its assignment and project are
-          eligible.
-        </p>
+        <p className="text-sm text-muted-foreground">No open blocker.</p>
       )}
       {data.canReportBlocker && (
         <details>
           <summary className="cursor-pointer text-sm font-semibold text-primary">
-            Report Blocker
+            Report blocker
           </summary>
           <form
             key={p.version}
@@ -130,7 +121,7 @@ export function TaskBlockers({ data }: { data: TaskView }) {
                   reason: f.get("reason"),
                   resolverId: f.get("resolverId"),
                 },
-                "Blocker reported. Any task timer has been stopped.",
+                "Blocker reported. Your timer was stopped.",
               );
             }}
           >
@@ -149,7 +140,7 @@ export function TaskBlockers({ data }: { data: TaskView }) {
                 multiline
                 maxLength={3000}
               />
-              <Choice label="Named resolver" name="resolverId" value="">
+              <Choice label="Resolver" name="resolverId" value="">
                 <option value="" disabled>
                   Choose a project member
                 </option>
@@ -161,7 +152,7 @@ export function TaskBlockers({ data }: { data: TaskView }) {
               </Choice>
               {!data.blockerCandidates.length && (
                 <p className="text-sm">
-                  Ask the Manager to add another eligible project member.
+                  Ask the Manager to add another project member.
                 </p>
               )}
               <Button type="submit" disabled={!data.blockerCandidates.length}>
@@ -267,7 +258,7 @@ export function TaskBlockers({ data }: { data: TaskView }) {
           <p className="mt-3 text-sm">No blockers reported.</p>
         )}
         <p className="mt-4 text-xs text-muted-foreground">
-          Resolver changes and Manager overrides are retained in Activity below.
+          Resolver changes are shown in Activity below.
         </p>
         <nav
           aria-label="Blocker history pagination"
@@ -278,7 +269,7 @@ export function TaskBlockers({ data }: { data: TaskView }) {
               className="underline"
               href={`?blockerPage=${data.blockerPage - 1}#blockers`}
             >
-              Previous blockers
+              Previous
             </Link>
           ) : (
             <span />
@@ -288,7 +279,7 @@ export function TaskBlockers({ data }: { data: TaskView }) {
               className="underline"
               href={`?blockerPage=${data.blockerPage + 1}#blockers`}
             >
-              Next blockers
+              Next
             </Link>
           )}
         </nav>

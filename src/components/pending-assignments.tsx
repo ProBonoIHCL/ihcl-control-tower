@@ -13,11 +13,10 @@ export function PendingAssignments({
 }) {
   return (
     <section aria-label="Pending assignments" className="space-y-4">
-      <h2 className="text-xl font-semibold">Pending Assignments</h2>
+      <h2 className="text-xl font-semibold">Pending assignments</h2>
       {!data.tasks.length && (
         <p className="rounded-xl border border-dashed border-border bg-white p-6 text-sm text-muted-foreground">
-          No pending assignments. New work requiring your acknowledgement will
-          appear here.
+          No pending assignments.
         </p>
       )}
       {data.tasks.map((t) => (
@@ -49,7 +48,6 @@ export function PendingAssignments({
               }).format(new Date(t.assignedAt))}{" "}
             IST
           </p>
-          <p className="mb-4 text-sm font-medium">Action Required By: You</p>
           <AssignmentAcknowledgement
             projectId={t.projectId}
             taskId={t.id}
@@ -64,14 +62,14 @@ export function PendingAssignments({
       >
         {data.page > 1 ? (
           <Button asChild variant="outline">
-            <Link href={`?page=${data.page - 1}`}>Previous assignments</Link>
+            <Link href={`?page=${data.page - 1}`}>Previous</Link>
           </Button>
         ) : (
           <span />
         )}
         {data.hasNext && (
           <Button asChild variant="outline">
-            <Link href={`?page=${data.page + 1}`}>Next assignments</Link>
+            <Link href={`?page=${data.page + 1}`}>Next</Link>
           </Button>
         )}
       </nav>

@@ -267,8 +267,7 @@ export function TeamAdministration({
           </form>
           {!team.active && (
             <p className="mt-3 text-xs text-muted-foreground">
-              Existing memberships are retained. Reactivate this team before
-              adding members.
+              Reactivate this team to add members.
             </p>
           )}
         </article>

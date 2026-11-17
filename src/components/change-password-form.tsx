@@ -36,7 +36,7 @@ export function ChangePasswordForm() {
         );
       else {
         form.reset();
-        setMessage("Password changed. Other sessions have been signed out.");
+        setMessage("Password changed.");
       }
     } catch {
       setMessage("Unable to change password. Try again shortly.");
@@ -58,8 +58,7 @@ export function ChangePasswordForm() {
       <PasswordField id="newPassword" label="New password" />
       <PasswordField id="confirmPassword" label="Confirm new password" />
       <p className="text-xs leading-6 text-muted-foreground">
-        Use a unique passphrase of 12–128 characters. Other signed-in sessions
-        will be revoked.
+        12–128 characters. You will be signed out on other devices.
       </p>
       {message && (
         <p role="status" className="text-sm leading-6">

@@ -19,11 +19,11 @@ const filterNames: Record<string, string> = {
   overdue: "Overdue Tasks",
   reviews: "Pending Reviews",
   blockers: "Open Blockers",
-  management: "Management Resolution",
-  manager_action: "Management Actions",
+  management: "Assignment Issues",
+  manager_action: "Waiting on Manager",
   assigned: "Open Assigned Tasks",
   assigned_overdue: "Overdue Assigned Tasks",
-  in_progress: "In Progress Assignments",
+  in_progress: "In Progress Tasks",
   all: "All Tasks",
 };
 type ReportTask = ReportData["tasks"]["rows"][number];
@@ -98,8 +98,8 @@ export function ManagementReports({ data: d }: { data: ReportData }) {
               <div className="flex flex-wrap gap-2">
                 <Badge>{priorityLabels[t.priority]}</Badge>
                 <Badge>{taskDisplayStatus(t)}</Badge>
-                {t.overdue && <Badge>Overdue</Badge>}
-                {t.blocked && <Badge>Blocked</Badge>}
+                {t.overdue && <Badge tone="alert">Overdue</Badge>}
+                {t.blocked && <Badge tone="alert">Blocked</Badge>}
               </div>
             </div>
             <p className="break-words text-sm text-muted-foreground">
@@ -109,8 +109,8 @@ export function ManagementReports({ data: d }: { data: ReportData }) {
               · Due {formatCalendarDate(t.dueDate)}
             </p>
             <p className="break-words text-sm">
-              {t.reason} · <strong>Action Required By:</strong>{" "}
-              {t.actionOwner?.name ?? "Nobody"}
+              {t.reason} · <strong>Next action:</strong>{" "}
+              {t.actionOwner?.name ?? "None"}
             </p>
             <p className="text-xs text-muted-foreground">
               Assignee: {t.assignee?.name ?? "Unassigned"}
@@ -171,38 +171,29 @@ export function ManagementReports({ data: d }: { data: ReportData }) {
   const workload = (
     <section id="workload" aria-label="Employee workload" className={card}>
       <h2 className="text-xl font-semibold">Employee workload</h2>
-      <p className="my-3 text-sm leading-6 text-muted-foreground">
-        Current project members and contributors within this report scope. Open
-        assignments include Pending Acceptance and Accepted work. Entered
-        estimates are planned effort, not remaining effort or a performance
-        score.
-      </p>
-      <p className="mb-4 text-sm">
-        Recorded work: {formatCalendarDate(d.week.startDate)}–
-        {formatCalendarDate(d.week.endDate)} · Monday–Sunday, Asia/Kolkata.
-        Running sessions are included only through the snapshot time; pauses are
-        excluded.
+      <p className="my-3 text-sm text-muted-foreground">
+        Time recorded this week: {formatCalendarDate(d.week.startDate)}–
+        {formatCalendarDate(d.week.endDate)}
       </p>
       <div
         className="overflow-x-auto rounded-lg border border-border"
         role="region"
-        aria-label="Workload table, scroll for all columns"
+        aria-label="Workload table"
         tabIndex={0}
       >
         <table className="w-full min-w-[800px] border-collapse">
           <caption className="sr-only">
-            Employee assignments and recorded work for the current organization
-            calendar week
+            Employee assignments and time recorded this week
           </caption>
           <thead className="bg-muted">
             <tr>
               {[
                 "Employee",
-                "Open assigned",
-                "Overdue assigned",
+                "Open tasks",
+                "Overdue",
                 "In Progress",
-                "Estimated hours (open)",
-                "Recorded work (week)",
+                "Estimated hours",
+                "This week",
               ].map((x) => (
                 <th key={x} scope="col" className={cell}>
                   {x}
@@ -215,11 +206,11 @@ export function ManagementReports({ data: d }: { data: ReportData }) {
               <tr key={p.id}>
                 <th scope="row" className={`${cell} font-medium`}>
                   <span className="block">{p.name}</span>
-                  <span className="text-xs font-normal text-muted-foreground">
-                    {p.currentMember
-                      ? "Current member"
-                      : "Historical contributor"}
-                  </span>
+                  {!p.currentMember && (
+                    <span className="text-xs font-normal text-muted-foreground">
+                      Former member
+                    </span>
+                  )}
                 </th>
                 <td className={cell}>
                   <Link
@@ -256,7 +247,7 @@ export function ManagementReports({ data: d }: { data: ReportData }) {
       </div>
       {!d.workload.rows.length && (
         <p className="mt-4 text-sm text-muted-foreground">
-          No members or recorded work in this scope.
+          No members or recorded time.
         </p>
       )}
       {pagination(d.workload, "workloadPage", "Employee workload")}
@@ -300,21 +291,16 @@ export function ManagementReports({ data: d }: { data: ReportData }) {
             dateStyle: "medium",
             timeStyle: "medium",
           }).format(new Date(d.serverNow))}{" "}
-          IST. All figures use the selected project scope. This is a read-only
-          snapshot.
+          IST
         </p>
         <ReportRefresh />
       </div>
       <details className="text-sm text-muted-foreground">
-        <summary className="cursor-pointer py-2">Metric definitions</summary>
+        <summary className="cursor-pointer py-2">How these are counted</summary>
         <p className="mt-2 leading-6">
-          {head ? "Total" : "Managed"} Projects counts scoped projects; Active
-          Projects includes only Active status. Open Tasks excludes Completed
-          and Cancelled. Overdue uses an earlier organization calendar due date
-          on a nonterminal task. Pending Reviews requires a current, valid
-          submission and eligible assignee/reviewer. Open Blockers counts
-          unresolved blockers. Categories overlap. Task Completion uses only
-          non-cancelled leaf tasks; it does not estimate business value.
+          Open tasks exclude completed and cancelled tasks. Overdue tasks are
+          open tasks past their due date. A task can appear in more than one
+          count. Task completion counts only tasks without subtasks.
         </p>
       </details>
       <section aria-label="Report filters" className={card}>
@@ -354,7 +340,7 @@ export function ManagementReports({ data: d }: { data: ReportData }) {
             value={d.filters.managerId}
             required={false}
           >
-            <option value="">All permitted Managers</option>
+            <option value="">All Managers</option>
             {d.managers.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -392,14 +378,11 @@ export function ManagementReports({ data: d }: { data: ReportData }) {
           </Link>
         </form>
         {d.filters.projectId && (
-          <p className="mt-3 text-sm">
-            Filtered to one project. Clear all filters to return to the complete
-            permitted scope.
-          </p>
+          <p className="mt-3 text-sm">Showing one project.</p>
         )}
         {d.filters.target && (
           <p className="mt-3 text-sm">
-            Project targets: overdue or due within seven calendar days.
+            Showing projects overdue or due in the next seven days.
           </p>
         )}
       </section>
@@ -441,19 +424,12 @@ export function ManagementReports({ data: d }: { data: ReportData }) {
             </div>
           </div>
           {d.employeeId && (
-            <p className="mt-3 text-sm">
-              Filtered to one assignee within the permitted project scope.
-            </p>
+            <p className="mt-3 text-sm">Showing one employee.</p>
           )}
-          <p className="my-3 text-sm text-muted-foreground">
-            Overdue work is a delivery concern; it does not automatically belong
-            to the Manager&apos;s court. Action Required By follows the
-            task&apos;s actual workflow.
-          </p>
           {taskRows(d.tasks.rows)}
           {!d.tasks.rows.length && (
             <p className="py-4 text-sm text-muted-foreground">
-              No tasks match this report.
+              No matching tasks.
             </p>
           )}
           {pagination(d.tasks, "taskPage", "Report task records")}
@@ -468,28 +444,27 @@ export function ManagementReports({ data: d }: { data: ReportData }) {
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
               {head
-                ? "Current next actions belonging to each designated project Manager. Department reporting does not grant approval authority."
-                : "These tasks are currently in your court. Other overdue work is listed separately."}
+                ? "Tasks waiting on a project Manager."
+                : "Tasks waiting on you."}
             </p>
             <div className="my-4 flex flex-wrap gap-3 text-sm">
               <Link className="underline" href={taskLink("overdue")}>
-                Overdue commitments ({d.totals.overdue})
+                Overdue ({d.totals.overdue})
               </Link>
               <Link className="underline" href={taskLink("reviews")}>
-                Review backlog ({d.totals.reviews})
+                Pending reviews ({d.totals.reviews})
               </Link>
               <Link className="underline" href={taskLink("blockers")}>
-                Outstanding blockers ({d.totals.blockers})
+                Open blockers ({d.totals.blockers})
               </Link>
               <Link className="underline" href={taskLink("management")}>
-                Responsibility resolution
+                Assignment issues
               </Link>
             </div>
             {taskRows(d.attention.rows)}
             {!d.attention.rows.length && (
               <p className="py-3 text-sm text-muted-foreground">
-                No tasks currently require the designated Manager&apos;s next
-                action.
+                Nothing is waiting on a Manager.
               </p>
             )}
             {pagination(d.attention, "attentionPage", "Management attention")}
@@ -497,8 +472,7 @@ export function ManagementReports({ data: d }: { data: ReportData }) {
           <section aria-label="Approaching targets" className={card}>
             <h2 className="text-lg font-semibold">Delivery watch</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Nonterminal project and milestone targets overdue or due within
-              seven calendar days.
+              Projects and milestones overdue or due in the next seven days.
             </p>
             <ul className="mt-4 space-y-3">
               {d.targets.projects.map((p) => (
@@ -520,11 +494,11 @@ export function ManagementReports({ data: d }: { data: ReportData }) {
                   employeeId: "",
                 })}
               >
-                All near-term project targets ({d.targets.projectTotal})
+                All upcoming project targets ({d.targets.projectTotal})
               </Link>
             ) : (
               <p className="mt-4 text-sm text-muted-foreground">
-                No near-term project targets.
+                Nothing due in the next seven days.
               </p>
             )}
             <details className="mt-4">
@@ -559,22 +533,14 @@ export function ManagementReports({ data: d }: { data: ReportData }) {
             <h2 className="text-xl font-semibold">
               Project delivery ({stats.total})
             </h2>
-            <p className="my-3 text-sm leading-6 text-muted-foreground">
-              Task Completion = completed non-cancelled leaf tasks / all
-              non-cancelled leaf tasks. Parents with subtasks are summaries.
-              Open/completed task counts include individual parent and subtask
-              records. Scroll the table on smaller screens.
-            </p>
             <div
               className="overflow-x-auto rounded-lg border border-border"
               role="region"
-              aria-label="Project delivery table, scroll for all columns"
+              aria-label="Project delivery table"
               tabIndex={0}
             >
               <table className="w-full min-w-[1000px] border-collapse">
-                <caption className="sr-only">
-                  Authorized project delivery records
-                </caption>
+                <caption className="sr-only">Project delivery</caption>
                 <thead className="bg-muted">
                   <tr>
                     {[
@@ -582,7 +548,7 @@ export function ManagementReports({ data: d }: { data: ReportData }) {
                       "Manager",
                       "Status",
                       "Target date",
-                      "Task Completion",
+                      "Completion",
                       "Open",
                       "Completed",
                       "Overdue",
@@ -625,7 +591,7 @@ export function ManagementReports({ data: d }: { data: ReportData }) {
                             />
                             <span className="block text-xs">
                               {p.completion}% · {p.leafCompleted}/{p.leafTotal}{" "}
-                              leaf tasks
+                              tasks
                             </span>
                           </>
                         )}

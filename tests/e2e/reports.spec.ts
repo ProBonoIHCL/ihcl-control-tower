@@ -193,7 +193,7 @@ test("scoped management dashboards drill into overdue work, reviews and blockers
     await workload.click();
     await expect(
       page.getByRole("table", {
-        name: "Employee assignments and recorded work for the current organization calendar week",
+        name: "Employee assignments and time recorded this week",
         exact: true,
       }),
     ).toBeVisible();

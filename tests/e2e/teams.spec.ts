@@ -73,9 +73,7 @@ test("administrators manage teams, memberships and primary roles with visible hi
       name: `Update role for ${process.env.E2E_USER_EMAIL}`,
       exact: true,
     });
-    await roleForm
-      .getByLabel("Operational role", { exact: true })
-      .selectOption("manager");
+    await roleForm.getByLabel("Role", { exact: true }).selectOption("manager");
     await roleForm
       .getByRole("button", { name: "Save role", exact: true })
       .click();
@@ -102,9 +100,7 @@ test("administrators manage teams, memberships and primary roles with visible hi
       path: testInfo.outputPath("roles-memberships.png"),
       fullPage: true,
     });
-    await roleForm
-      .getByLabel("Operational role", { exact: true })
-      .selectOption("employee");
+    await roleForm.getByLabel("Role", { exact: true }).selectOption("employee");
     await roleForm
       .getByRole("button", { name: "Save role", exact: true })
       .click();

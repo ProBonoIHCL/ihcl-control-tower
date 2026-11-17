@@ -189,7 +189,7 @@ Titles are required (maximum 160 characters); descriptions allow 5,000 character
 
 Open a task's **Whose Court?** section to see its assignee/accountable owner, current action owner, assignment status, named reviewer, assigning Manager and timestamps. The designated project Manager can assign/reassign, change the reviewer, or return a rejected assignment to Unassigned. Every new assignment requires acceptance, including reassignment to a previous assignee. An Employee accepts or rejects their own Pending Acceptance assignment; rejection requires a reason. Acceptance confirms responsibility and does not start work.
 
-| Assignment situation                             | Action Required By                     |
+| Assignment situation                             | Next action                            |
 | ------------------------------------------------ | -------------------------------------- |
 | Unassigned                                       | Current project Manager                |
 | Pending Acceptance                               | Assigned employee                      |
@@ -240,7 +240,7 @@ Local development uses `next dev --webpack`. Repeated rapid recompiles and brows
 
 On an accepted **In Progress** task, the assignee or designated project Manager can expand **Blockers → Report Blocker**, describe the dependency and choose an active Employee/Manager project member other than the assignee. Team membership alone does not grant project access. Department Heads remain read-only, and Administrators receive no operational authority. Only one blocker may be open per task; parent and subtask blockers are independent.
 
-An open blocker adds a **Blocked** condition while retaining In Progress status, accountable assignee and reviewer. **Action Required By** becomes the named resolver. Reporting stops any Running or Paused session for that task atomically, preserving only actual active time. While blocked, recording, progress updates, submission, cancellation and task reassignment are rejected. Resolve the blocker explicitly before cancelling/reassigning; a Manager may explain that the dependency is being closed because the work is being withdrawn, rather than claiming it was fulfilled. Other tasks' timers are unaffected.
+An open blocker adds a **Blocked** condition while retaining In Progress status, accountable assignee and reviewer. **Next action** becomes the named resolver. Reporting stops any Running or Paused session for that task atomically, preserving only actual active time. While blocked, recording, progress updates, submission, cancellation and task reassignment are rejected. Resolve the blocker explicitly before cancelling/reassigning; a Manager may explain that the dependency is being closed because the work is being withdrawn, rather than claiming it was fulfilled. Other tasks' timers are unaffected.
 
 The resolver supplies a required **Resolution note**, either on the task or under **My Work → Waiting on Me**. Resolution returns action to the valid assignee and never starts a timer. The employee can explicitly **Start timer** again. **Waiting on Others** identifies the employee's blocked work; project task lists show a Blocked badge and filter. Task details retain paginated blocker history, with resolver changes and overrides in Task history.
 
@@ -260,7 +260,7 @@ Entries use original server timestamps and a stable ID tie-breaker, displayed in
 
 ## Employee workspace
 
-My Work opens with **Needs My Action**, using the existing backend Action Required By calculation for acknowledgement, ready/active work, changes, reviews, blockers and Manager resolution. Common actions run in place; reviews and complex explanations open the existing Task Details. The timer reuses persistent work sessions and never refreshes the page on ticks or polls.
+My Work opens with **Needs my action**, using the existing backend Next action calculation for acknowledgement, ready/active work, changes, reviews, blockers and Manager resolution. Common actions run in place; reviews and complex explanations open the existing Task Details. The timer reuses persistent work sessions and never refreshes the page on ticks or polls.
 
 Expand **My Active Tasks** to search/filter your accepted assignments, including In Review work. **Waiting on Others** identifies actual reviewers/resolvers. **Upcoming Deadlines** includes overdue, today and the next seven calendar days in Asia/Kolkata. Overview counts cover all current records and intentionally overlap; do not sum them. Today's time is actual recorded active-interval overlap, not planned effort or attendance.
 

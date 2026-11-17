@@ -102,7 +102,7 @@ export async function changeLifecycle(
         if (isTaskTerminal(task.status))
           throw new AccountError(
             409,
-            "Completed and Cancelled tasks cannot execute or receive review decisions.",
+            "Completed and cancelled tasks can't be changed.",
           );
         if (task.assignmentStatus !== "accepted" || !task.assigneeId)
           throw new AccountError(
@@ -119,18 +119,15 @@ export async function changeLifecycle(
           throw new AccountError(
             403,
             reviewing
-              ? "Only the current named reviewer may review this task."
-              : "Only the current assignee may execute this task.",
+              ? "Only the reviewer can review this task."
+              : "Only the assignee can work on this task.",
           );
         await eligibleMember(tx, projectId, task.assigneeId);
         if (!task.reviewerId)
-          throw new AccountError(
-            409,
-            "Manager action required: select an eligible reviewer before continuing.",
-          );
+          throw new AccountError(409, "Choose a reviewer before continuing.");
         await eligibleMember(tx, projectId, task.reviewerId);
         if (task.reviewerId === task.assigneeId)
-          throw new AccountError(409, "Self-review is prohibited.");
+          throw new AccountError(409, "You can't review your own work.");
         if (data.action === "start" || data.action === "resume") {
           if (
             task.status !==
@@ -138,7 +135,7 @@ export async function changeLifecycle(
           )
             throw new AccountError(
               409,
-              "This task is not ready for that transition.",
+              "This action isn't available for the task's current status.",
             );
           update = { status: "in_progress" };
           action = data.action === "start" ? "task_started" : "task_resumed";
@@ -188,10 +185,7 @@ export async function changeLifecycle(
             submission.authorId !== task.assigneeId ||
             submission.authorId === actor.id
           )
-            throw new AccountError(
-              409,
-              "This submission does not belong to the current assignee or would be self-reviewed.",
-            );
+            throw new AccountError(409, "This submission can't be reviewed.");
           if (
             data.action === "approve" &&
             (await tx.task.count({

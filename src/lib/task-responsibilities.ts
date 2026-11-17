@@ -106,7 +106,7 @@ export async function emergencyResolveResponsibilities(
     if (!replacement || replacement.id === userId)
       throw new AccountError(
         409,
-        "Choose an active replacement Manager for this user's open projects before emergency disabling. Provision one through account administration if needed.",
+        "This user manages open projects. Choose a replacement Manager first.",
       );
     for (const p of projects) {
       await db.projectMembership.upsert({

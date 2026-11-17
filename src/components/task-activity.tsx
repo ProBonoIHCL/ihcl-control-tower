@@ -5,10 +5,10 @@ import { activityTimestamp } from "@/lib/activity-presentation";
 import { Field } from "./project-fields";
 import { Button } from "./ui/button";
 const filters = [
-  { value: "all", label: "All Activity" },
+  { value: "all", label: "All activity" },
   { value: "comments", label: "Comments" },
-  { value: "workflow", label: "Status & Assignment" },
-  { value: "work", label: "Work Sessions" },
+  { value: "workflow", label: "Status & assignment" },
+  { value: "work", label: "Work sessions" },
 ] as const;
 export function TaskActivity({
   initial,
@@ -62,10 +62,10 @@ export function TaskActivity({
     } catch (cause) {
       setError(
         cause instanceof TypeError
-          ? "Unable to update activity. Check your connection and retry; an unchanged comment is safe to resend."
+          ? "Couldn't update activity. Check your connection and try again."
           : cause instanceof Error
             ? cause.message
-            : "Unable to update activity. Check your connection and try again.",
+            : "Couldn't update activity. Check your connection and try again.",
       );
     } finally {
       busy.current = false;
@@ -79,13 +79,7 @@ export function TaskActivity({
       aria-busy={pending}
       className="space-y-5 rounded-xl border border-border bg-white p-5 sm:p-6"
     >
-      <div>
-        <h2 className="text-lg font-semibold">Activity</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Oldest first, in organization time. Comments communicate without
-          changing workflow or timers.
-        </p>
-      </div>
+      <h2 className="text-lg font-semibold">Activity</h2>
       {error && (
         <p role="alert" className="rounded-lg border border-border p-3 text-sm">
           {error}
@@ -124,14 +118,13 @@ export function TaskActivity({
               multiline
               maxLength={3000}
             />
-            <Button type="submit">Post Comment</Button>
+            <Button type="submit">Post comment</Button>
           </fieldset>
         </form>
       )}
       {!data.canComment && (
         <p className="text-sm text-muted-foreground">
-          You can read this activity. Posting requires an eligible project
-          participant and open work.
+          You can’t comment on this task.
         </p>
       )}
       <div
@@ -221,7 +214,7 @@ export function TaskActivity({
           disabled={pending || data.page <= 1}
           onClick={() => run(() => load(data.filter, String(data.page - 1)))}
         >
-          Previous activity
+          Previous
         </Button>
         <span className="text-xs text-muted-foreground">
           Page {data.page} of {data.pages}
@@ -232,7 +225,7 @@ export function TaskActivity({
           disabled={pending || !data.hasNext}
           onClick={() => run(() => load(data.filter, String(data.page + 1)))}
         >
-          Next activity
+          Next
         </Button>
       </nav>
       <div className="flex flex-wrap gap-3">
@@ -242,7 +235,7 @@ export function TaskActivity({
           disabled={pending}
           onClick={() => run(() => load(data.filter, "last"))}
         >
-          Latest activity
+          Jump to latest
         </Button>
         <Button
           type="button"
@@ -250,7 +243,7 @@ export function TaskActivity({
           disabled={pending}
           onClick={() => run(() => load(data.filter, String(data.page)))}
         >
-          Refresh activity
+          Refresh
         </Button>
       </div>
     </section>

@@ -13,10 +13,7 @@ export default async function ProfilePage() {
   });
   return (
     <>
-      <PageHeader
-        title="My profile"
-        description="Your account, primary role and teams within the S&S department."
-      />
+      <PageHeader title="My profile" />
       <section className="rounded-xl border border-border bg-white p-6">
         <dl className="grid gap-6 sm:grid-cols-2">
           <div>
@@ -30,7 +27,7 @@ export default async function ProfilePage() {
             <dd className="mt-2 break-all text-sm">{user.email}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">Operational role</dt>
+            <dt className="text-xs text-muted-foreground">Role</dt>
             <dd className="mt-2">
               <Badge>{roleLabels[primaryRole(user)]}</Badge>
             </dd>

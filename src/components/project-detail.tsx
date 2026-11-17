@@ -114,7 +114,7 @@ export function ProjectDetail({
           </div>
           <div className="sm:col-span-2">
             <Field
-              label="Cancellation reason (required when cancelled)"
+              label="Cancellation reason"
               name="cancellationReason"
               value={m?.cancellationReason}
               multiline
@@ -165,7 +165,7 @@ export function ProjectDetail({
       <section aria-label="Project information" className={card}>
         <dl className="grid gap-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
           {[
-            ["Project manager", p.manager.name],
+            ["Project Manager", p.manager.name],
             ["Start date", formatCalendarDate(p.startDate)],
             ["Target completion", formatCalendarDate(p.targetDate)],
             ["Created by", p.creator.name],
@@ -176,15 +176,10 @@ export function ProjectDetail({
             </div>
           ))}
         </dl>
-        <p className="mt-5 text-xs text-muted-foreground">
-          Deadlines are calendar dates in {organizationTimeZone}. A deadline
-          becomes overdue the following day.
-        </p>
       </section>
       {isClosed(p.status) && (
         <p className="rounded-lg bg-accent p-4 text-sm">
-          This project is retained as read-only history. Reopening is not
-          supported.
+          This project is closed and can no longer be changed.
         </p>
       )}
       {canManage && (
@@ -271,9 +266,8 @@ export function ProjectDetail({
                     ))}
                   </Choice>
                   <p className="text-xs leading-5 text-muted-foreground">
-                    Completion requires all required milestones to be delivered.
-                    Complete or cancel open milestones before cancelling a
-                    project. These closing actions are permanent.
+                    Completing or cancelling a project is permanent. Close open
+                    milestones first.
                   </p>
                   <Button type="submit" variant="outline">
                     Update status
@@ -298,7 +292,7 @@ export function ProjectDetail({
                 }}
               >
                 <fieldset disabled={pending} className="space-y-3">
-                  <Choice label="New project manager" name="managerId">
+                  <Choice label="New Project Manager" name="managerId">
                     <option value="">Choose a Manager</option>
                     {data.managers
                       .filter((m) => m.id !== p.managerId)
@@ -309,8 +303,7 @@ export function ProjectDetail({
                       ))}
                   </Choice>
                   <p className="text-xs leading-5 text-muted-foreground">
-                    The incoming Manager becomes a member. The previous Manager
-                    remains a member and loses editing authority immediately.
+                    The previous Manager stays a member but can no longer edit.
                   </p>
                   <Button type="submit" variant="outline">
                     Transfer management
@@ -395,9 +388,6 @@ export function ProjectDetail({
       <section aria-label="Milestones" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-semibold">Milestones</h2>
-          <span className="text-xs text-muted-foreground">
-            Delivery checkpoints
-          </span>
         </div>
         {canManage && (
           <details className={card}>
@@ -421,8 +411,7 @@ export function ProjectDetail({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="mb-2 text-xs text-muted-foreground">
-                  Checkpoint {index + 1} ·{" "}
-                  {m.required ? "Required" : "Optional"}
+                  {index + 1} · {m.required ? "Required" : "Optional"}
                 </p>
                 <h3 className="break-words font-semibold">{m.name}</h3>
               </div>
@@ -495,7 +484,7 @@ export function ProjectDetail({
               <p className="text-sm font-medium">
                 {projectActionLabels[h.action] ??
                   taskActionLabels[h.action] ??
-                  h.action}
+                  h.action.replaceAll("_", " ")}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {h.actor.name} ·{" "}
@@ -561,9 +550,7 @@ export function HistoryDetails({
       )}
       {d.managerOverride === true && <p>Manager override recorded.</p>}
       {typeof d.resolverName === "string" && <p>Resolver: {d.resolverName}</p>}
-      {d.onBehalf === true && (
-        <p>Reported by the Manager on behalf of the task.</p>
-      )}
+      {d.onBehalf === true && <p>Reported by the Manager.</p>}
       {typeof d.previousManagerName === "string" && (
         <p>
           {d.previousManagerName} → {String(d.managerName)}
@@ -606,7 +593,7 @@ export function HistoryDetails({
               startedAt: "Started",
               stoppedAt: "Stopped",
             } as Record<string, string>
-          )[k] ?? k}
+          )[k] ?? k.replace(/([A-Z])/g, " $1").toLowerCase()}
           : {historyValue(k, previous![k])} → {historyValue(k, next![k])}
         </p>
       ))}

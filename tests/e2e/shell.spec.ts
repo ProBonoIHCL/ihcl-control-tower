@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const routes = [
-  ["/", "Welcome to your Control Tower"],
+  ["/", "My Work"],
   ["/my-work", "My Work"],
   ["/projects", "Projects"],
   ["/team", "Team"],
@@ -34,7 +34,7 @@ test("all primary routes render, fit the viewport and have no detected accessibi
     await expect(
       page.getByRole("heading", { name: title, exact: true, level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText("Foundation preview")).toBeVisible();
+    await expect(page.getByText("Foundation preview")).toHaveCount(0);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -105,19 +105,14 @@ test("unknown pages return 404", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("home navigation cards lead to the personal workspace", async ({
-  page,
-}) => {
+test("home opens the personal workspace", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Explore your workspace" }).click();
   await expect(page).toHaveURL("/my-work");
   await expect(
     page
-      .getByRole("region", { name: "Needs My Action", exact: true })
-      .getByRole("heading", { name: /^Needs My Action/ }),
+      .getByRole("region", { name: "Needs my action", exact: true })
+      .getByRole("heading", { name: /^Needs my action/ }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Back to home" }).click();
-  await expect(page).toHaveURL("/");
 });
 
 test("idle employee and administrator pages do not repeatedly reload", async ({

@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { Workspace } from "@/lib/my-work";
 import { taskDisplayStatus, priorityLabels } from "@/lib/task-rules";
 import { formatCalendarDate, organizationTimeZone } from "@/lib/project-rules";
-import { formatWorkTime } from "@/lib/work-time-rules";
 import { AssignmentAcknowledgement } from "./task-assignment";
 import { MyWorkTimer, QuickStartTimer } from "./work-timer";
 import { Badge } from "./ui/badge";
@@ -80,13 +79,14 @@ export function MyWorkList({ data }: { data: Workspace }) {
         </p>
         <div className="flex flex-wrap gap-2">
           <Badge>{priorityLabels[t.priority]}</Badge>
-          <Badge>{taskDisplayStatus(t)}</Badge>
-          {t.assignmentStatus === "pending_acceptance" && (
-            <Badge>Pending Acceptance</Badge>
-          )}
-          {t.overdue && <Badge>Overdue</Badge>}
-          {t.blocker && <Badge>Blocked</Badge>}
-          {t.project.status === "on_hold" && <Badge>Project On Hold</Badge>}
+          <Badge>
+            {t.assignmentStatus === "pending_acceptance"
+              ? "Pending Acceptance"
+              : taskDisplayStatus(t)}
+          </Badge>
+          {t.overdue && <Badge tone="alert">Overdue</Badge>}
+          {t.blocker && <Badge tone="alert">Blocked</Badge>}
+          {t.project.status === "on_hold" && <Badge>Project on hold</Badge>}
         </div>
       </div>
     );
@@ -102,16 +102,11 @@ export function MyWorkList({ data }: { data: Workspace }) {
   return (
     <div className="space-y-7">
       <section aria-label="Personal overview" className="space-y-3">
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-3">
           {[
-            ["Needs My Action", data.counts.needs, "#needs-action"],
-            ["Due Soon", data.counts.dueSoon, "#deadlines"],
-            ["Waiting on Others", data.counts.waiting, "#waiting"],
-            [
-              "Today's Recorded Work Time",
-              formatWorkTime(data.time.todayMilliseconds),
-              "#work-timer",
-            ],
+            ["Needs my action", data.counts.needs, "#needs-action"],
+            ["Due soon", data.counts.dueSoon, "#deadlines"],
+            ["Waiting on others", data.counts.waiting, "#waiting"],
           ].map(([label, value, href]) => (
             <a
               key={label}
@@ -125,27 +120,16 @@ export function MyWorkList({ data }: { data: Workspace }) {
             </a>
           ))}
         </div>
-        <p className="text-xs leading-5 text-muted-foreground">
-          {data.today} · Asia/Kolkata · Due Soon includes today through seven
-          calendar days ahead. Categories overlap; do not add their counts. Time
-          is a server snapshot; the timer below refreshes its own total.
-        </p>
       </section>
       <section
         id="needs-action"
-        aria-label="Needs My Action"
+        aria-label="Needs my action"
         className="space-y-4"
       >
-        <div>
-          <h2 className="text-xl font-semibold">
-            Needs My Action{" "}
-            <span className="text-muted-foreground">({s.needs.total})</span>
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Your next actions, ordered by overdue commitments, blockers,
-            reviews, acknowledgement and returned work.
-          </p>
-        </div>
+        <h2 className="text-xl font-semibold">
+          Needs my action{" "}
+          <span className="text-muted-foreground">({s.needs.total})</span>
+        </h2>
         {!s.needs.tasks.length && (
           <p className={card}>Nothing needs your action right now.</p>
         )}
@@ -153,7 +137,7 @@ export function MyWorkList({ data }: { data: Workspace }) {
           <article key={t.id} className={`${card} space-y-4`}>
             {title(t)}
             <p className="text-sm font-medium">
-              {t.reason} · Action Required By: {t.actionOwner?.name ?? "Nobody"}
+              {t.reason} · Next action: {t.actionOwner?.name ?? "None"}
             </p>
             {t.assignmentStatus === "pending_acceptance" &&
               t.assigneeId === data.userId && (
@@ -194,7 +178,7 @@ export function MyWorkList({ data }: { data: Workspace }) {
                 {t.reason === "Blocker to resolve" && (
                   <details>
                     <summary className="cursor-pointer py-2 text-sm font-medium">
-                      Resolve Blocker
+                      Resolve blocker
                     </summary>
                     <ResolveBlocker
                       key={t.blocker.id}
@@ -215,22 +199,18 @@ export function MyWorkList({ data }: { data: Workspace }) {
                 {t.reason === "Review decision required"
                   ? "Review submission"
                   : t.reason === "Manager resolution required"
-                    ? "Resolve task responsibility"
-                    : "Open Task"}
+                    ? "Fix assignment"
+                    : "Open task"}
               </Link>
             </Button>
             {plan(t)}
           </article>
         ))}
-        {pagination(s.needs, "actionPage", "Needs My Action")}
+        {pagination(s.needs, "actionPage", "Needs my action")}
       </section>
       <MyWorkTimer key={data.time.serverNow} initial={data.time} />
-      <section aria-label="My Active Tasks" className={card}>
-        <h2 className="text-xl font-semibold">My Active Tasks</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Your accepted assignments, including work awaiting review. Use the
-          action queue above for quick actions.
-        </p>
+      <section aria-label="My active tasks" className={card}>
+        <h2 className="text-xl font-semibold">My active tasks</h2>
         <details
           className="mt-4"
           open={Boolean(
@@ -238,32 +218,32 @@ export function MyWorkList({ data }: { data: Workspace }) {
           )}
         >
           <summary className="cursor-pointer py-2 text-sm font-medium">
-            Browse and filter active assignments ({s.active.total})
+            Show all ({s.active.total})
           </summary>
           <form
             className="my-5 grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]"
             action="/my-work"
           >
             <Field
-              label="Search my active tasks"
+              label="Search"
               name="q"
               value={data.filters.q}
               maxLength={160}
             />
             <Choice
-              label="Task status"
+              label="Status"
               name="status"
               value={data.filters.status}
               required={false}
             >
-              <option value="">All active states</option>
+              <option value="">All statuses</option>
               <option value="open">Ready to Start</option>
               <option value="in_progress">In Progress</option>
               <option value="changes_requested">Changes Requested</option>
               <option value="in_review">In Review</option>
             </Choice>
             <Button type="submit" variant="outline">
-              Filter tasks
+              Filter
             </Button>
           </form>
           <div className="divide-y divide-border">
@@ -271,34 +251,32 @@ export function MyWorkList({ data }: { data: Workspace }) {
               <article key={t.id} className="space-y-3 py-4">
                 {title(t)}
                 <p className="text-sm">
-                  Action Required By: {t.actionOwner?.name ?? "Nobody"}
+                  Next action: {t.actionOwner?.name ?? "None"}
                 </p>
                 {plan(t)}
               </article>
             ))}
           </div>
           {!s.active.tasks.length && (
-            <p className="text-sm text-muted-foreground">
-              No active tasks match these filters.
-            </p>
+            <p className="text-sm text-muted-foreground">No matching tasks.</p>
           )}
-          {pagination(s.active, "activePage", "My Active Tasks")}
+          {pagination(s.active, "activePage", "My active tasks")}
         </details>
       </section>
       <div className="grid items-start gap-6 xl:grid-cols-2">
-        <section id="waiting" aria-label="Waiting on Others" className={card}>
-          <h2 className="text-xl font-semibold">Waiting on Others</h2>
+        <section id="waiting" aria-label="Waiting on others" className={card}>
+          <h2 className="text-xl font-semibold">Waiting on others</h2>
           <div className="divide-y divide-border">
             {s.waiting.tasks.map((t) => (
               <article key={t.id} className="space-y-3 py-4">
                 {title(t)}
                 <p className="text-sm">
                   {t.blocker
-                    ? "Waiting for blocker resolution"
+                    ? "Waiting on blocker"
                     : t.status === "in_review"
-                      ? "Waiting for review decision"
-                      : "Waiting for Manager resolution"}{" "}
-                  · Action Required By: {t.actionOwner?.name}
+                      ? "Waiting on review"
+                      : "Waiting on Manager"}{" "}
+                  · Next action: {t.actionOwner?.name ?? "None"}
                 </p>
                 {t.waitingSince && (
                   <p className="text-xs text-muted-foreground">
@@ -310,17 +288,13 @@ export function MyWorkList({ data }: { data: Workspace }) {
           </div>
           {!s.waiting.tasks.length && (
             <p className="mt-4 text-sm text-muted-foreground">
-              None of your work is waiting on others.
+              Nothing is waiting on others.
             </p>
           )}
-          {pagination(s.waiting, "waitingPage", "Waiting on Others")}
+          {pagination(s.waiting, "waitingPage", "Waiting on others")}
         </section>
-        <section
-          id="deadlines"
-          aria-label="Upcoming Deadlines"
-          className={card}
-        >
-          <h2 className="text-xl font-semibold">Upcoming Deadlines</h2>
+        <section id="deadlines" aria-label="Due soon" className={card}>
+          <h2 className="text-xl font-semibold">Due soon</h2>
           <div className="divide-y divide-border">
             {s.deadlines.tasks.map((t) => (
               <article key={t.id} className="space-y-3 py-4">
@@ -330,29 +304,24 @@ export function MyWorkList({ data }: { data: Workspace }) {
                     ? "Overdue"
                     : t.deadlineLabel === "today"
                       ? "Due today"
-                      : "Due in the next seven days"}
+                      : "Due this week"}
                 </p>
               </article>
             ))}
           </div>
           {!s.deadlines.tasks.length && (
             <p className="mt-4 text-sm text-muted-foreground">
-              No overdue or upcoming deadlines.
+              Nothing due in the next seven days.
             </p>
           )}
-          {pagination(s.deadlines, "duePage", "Upcoming Deadlines")}
+          {pagination(s.deadlines, "duePage", "Due soon")}
         </section>
       </div>
-      <section aria-label="Today's Plan" className={card}>
-        <h2 className="text-xl font-semibold">Today&apos;s Plan</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Personal intentions only. Planning never changes deadlines, priority,
-          workflow, responsibility or recorded time.
-        </p>
+      <section aria-label="Today's plan" className={card}>
+        <h2 className="text-xl font-semibold">Today&apos;s plan</h2>
         {!s.today.tasks.length && (
           <p className="mt-4 text-sm text-muted-foreground">
-            No tasks planned for today. Expand Plan this task on an assignment
-            to add one.
+            Nothing planned for today.
           </p>
         )}
         <div className="divide-y divide-border">
@@ -363,15 +332,11 @@ export function MyWorkList({ data }: { data: Workspace }) {
             </article>
           ))}
         </div>
-        {pagination(s.today, "planPage", "Today's Plan")}
+        {pagination(s.today, "planPage", "Today's plan")}
         <details className="mt-5">
           <summary className="cursor-pointer py-2 font-medium">
             Other planned work ({s.upcoming.total})
           </summary>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Upcoming dates and unfinished earlier plans; earlier plans are not
-            moved automatically.
-          </p>
           {s.upcoming.tasks.map((t) => (
             <article
               key={t.id}

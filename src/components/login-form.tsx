@@ -32,7 +32,7 @@ export function LoginForm() {
         setError(
           result.error.status === 429
             ? "Too many attempts. Please wait a minute and try again."
-            : "Unable to sign in. Check your credentials or contact your administrator.",
+            : "Unable to sign in. Check your email and password.",
         );
       else {
         window.location.replace("/");
@@ -83,8 +83,7 @@ export function LoginForm() {
         )}
       </Button>
       <p className="text-xs leading-6 text-muted-foreground">
-        Access is provided by your administrator. Contact them if you need an
-        account or help resetting your password.
+        Need an account or a password reset? Contact your administrator.
       </p>
     </form>
   );

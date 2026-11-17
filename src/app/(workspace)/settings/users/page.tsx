@@ -18,10 +18,7 @@ export default async function UsersPage() {
   });
   return (
     <>
-      <PageHeader
-        title="User accounts"
-        description="Provide access, manage account status and help people recover their accounts."
-      />
+      <PageHeader title="User accounts" />
       <UserAdministration
         currentId={user.id}
         initialUsers={data.users}

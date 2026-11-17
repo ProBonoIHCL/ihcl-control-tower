@@ -76,11 +76,11 @@ export function ProjectListView({
                 required
               />
               {data.canChooseManager && (
-                <Choice label="Project manager" name="managerId">
+                <Choice label="Project Manager" name="managerId">
                   <option value="">
                     {data.managers.length
                       ? "Choose a Manager"
-                      : "No eligible Managers available"}
+                      : "No Managers available"}
                   </option>
                   {data.managers.map((m) => (
                     <option value={m.id} key={m.id}>
@@ -127,10 +127,10 @@ export function ProjectListView({
             <h2 className="font-semibold">No projects to show</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               {query.q || query.status
-                ? "No accessible projects match these filters."
+                ? "No projects match these filters."
                 : data.canCreate
-                  ? "Create a project to define its members and delivery milestones."
-                  : "Projects will appear here when you are assigned as a member. Department Heads can view all departmental projects."}
+                  ? "Create your first project to get started."
+                  : "Projects you are a member of will appear here."}
             </p>
           </div>
         )}

@@ -39,9 +39,7 @@ function useSnapshot<T>(url: string, initial: T) {
         setData(await response.json());
         setError("");
       } catch {
-        setError(
-          "Cannot refresh timer state. Reconnect to verify the latest server record.",
-        );
+        setError("Couldn't refresh the timer. Check your connection.");
       }
     })();
     inFlight.current = request;
@@ -109,7 +107,7 @@ function useTimeWrite(refresh: () => Promise<void>) {
     } catch {
       setFailed(true);
       setMessage(
-        "Unable to save. Reconnect and refresh before retrying; the server timer may still be running.",
+        "Couldn't save. Your timer may still be running. Refresh the page to check.",
       );
       return false;
     } finally {
@@ -180,11 +178,7 @@ function ActiveTimer({
   ) => void;
 }) {
   if (!session)
-    return (
-      <p className="text-sm text-muted-foreground">
-        No Running or Paused timer.
-      </p>
-    );
+    return <p className="text-sm text-muted-foreground">No timer running.</p>;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -201,7 +195,7 @@ function ActiveTimer({
           className="block text-sm text-primary underline underline-offset-4"
           href={session.taskPath}
         >
-          Open active task
+          Open task
         </Link>
       )}
       {session.canMutate && (
@@ -223,11 +217,11 @@ function ActiveTimer({
           </Button>
         </div>
       )}
-      <p className="text-xs leading-5 text-muted-foreground">
-        {session.state === "running"
-          ? "Running time continues on the server when you close this page."
-          : "Paused time does not accumulate. Stop this session before starting another task timer."}
-      </p>
+      {session.state === "running" && (
+        <p className="text-xs leading-5 text-muted-foreground">
+          The timer keeps running if you close this page.
+        </p>
+      )}
     </div>
   );
 }
@@ -282,9 +276,7 @@ function SessionRecords({
         </p>
       )}
       {!sessions.length && (
-        <p className="text-sm text-muted-foreground">
-          No work sessions in this view.
-        </p>
+        <p className="text-sm text-muted-foreground">No work sessions yet.</p>
       )}
       {sessions.map((s) => (
         <article
@@ -314,11 +306,11 @@ function SessionRecords({
                 <time dateTime={s.stoppedAt}>{timestamp(s.stoppedAt)}</time>
               </>
             ) : (
-              "Session remains open"
+              "In progress"
             )}
           </p>
           <p className="font-medium">
-            Recorded active time:{" "}
+            Time recorded:{" "}
             <span className="font-mono tabular-nums">
               {formatWorkTime(s.effectiveMilliseconds)}
             </span>
@@ -387,16 +379,15 @@ function SessionRecords({
                     maxLength={12}
                   />
                   <Field
-                    label="Time correction reason"
+                    label="Reason for correction"
                     name="reason"
                     multiline
                     required
                     maxLength={1000}
                   />
                   <p className="text-xs leading-5 text-muted-foreground">
-                    Corrections trim the latest active time. The original record
-                    remains unchanged. You may restore a reduction up to the
-                    original duration.
+                    You can reduce the time, or restore it up to the original
+                    amount.
                   </p>
                   <Button type="submit" variant="outline">
                     Save time correction
@@ -458,28 +449,22 @@ export function TaskWorkTimer({ initial }: { initial: TaskWorkTime }) {
       )}
       {!data.active && !data.canStart && (
         <p className="mt-3 text-xs leading-5 text-muted-foreground">
-          Timers require your accepted assignment, an In Progress task, an
-          eligible reviewer and a project that is not On Hold. Use Start Work
-          first when Ready to Start.
+          Start work on this task to use the timer.
         </p>
       )}
       {data.active && data.active.taskId !== data.task.id && (
         <p className="mt-3 text-sm">
-          Your active session belongs to another task. Stop it before starting
-          this task timer.
+          Your timer is running on another task. Stop it first.
         </p>
       )}
       <p className="my-5 text-sm font-medium">
-        {data.allRecords
-          ? "Total recorded time for this task"
-          : "My recorded time on this task"}
-        :{" "}
+        {data.allRecords ? "Total time on this task" : "My time on this task"}:{" "}
         <span className="font-mono">
           {formatWorkTime(data.totalMilliseconds)}
         </span>
       </p>
       <h3 className="mb-4 border-t border-border pt-5 font-semibold">
-        Work Sessions
+        Work sessions
       </h3>
       <SessionRecords
         sessions={data.sessions}
@@ -494,7 +479,7 @@ export function TaskWorkTimer({ initial }: { initial: TaskWorkTime }) {
               correctedSeconds,
               reason,
             },
-            "Time correction recorded. Original evidence is preserved.",
+            "Time corrected.",
           )
         }
       />
@@ -504,18 +489,14 @@ export function TaskWorkTimer({ initial }: { initial: TaskWorkTime }) {
       >
         {data.page > 1 ? (
           <Button asChild variant="outline">
-            <Link href={`?timePage=${data.page - 1}#work-timer`}>
-              Previous work sessions
-            </Link>
+            <Link href={`?timePage=${data.page - 1}#work-timer`}>Previous</Link>
           </Button>
         ) : (
           <span />
         )}
         {data.hasNext && (
           <Button asChild variant="outline">
-            <Link href={`?timePage=${data.page + 1}#work-timer`}>
-              Next work sessions
-            </Link>
+            <Link href={`?timePage=${data.page + 1}#work-timer`}>Next</Link>
           </Button>
         )}
       </nav>
@@ -550,24 +531,13 @@ export function MyWorkTimer({ initial }: { initial: PersonalWorkTime }) {
           );
         }}
       />
-      {!data.active && (
-        <p className="mt-3 text-sm text-muted-foreground">
-          Use Start timer on an In Progress task in Needs My Action, or open its
-          task page.
-        </p>
-      )}
       <p className="mt-5 font-medium">
-        Today&apos;s recorded work time:{" "}
+        Recorded today:{" "}
         <span className="font-mono">
           {formatWorkTime(data.todayMilliseconds)}
         </span>
       </p>
-      <p className="mb-5 mt-2 text-xs leading-5 text-muted-foreground">
-        {data.date} · Asia/Kolkata · Server snapshot {timestamp(data.serverNow)}
-        . Totals use active intervals overlapping today, including sessions
-        started on earlier days.
-      </p>
-      <details>
+      <details className="mt-5">
         <summary className="cursor-pointer font-semibold">
           My session history
         </summary>
@@ -585,7 +555,7 @@ export function MyWorkTimer({ initial }: { initial: PersonalWorkTime }) {
                   correctedSeconds,
                   reason,
                 },
-                "Time correction recorded.",
+                "Time corrected.",
               )
             }
           />
@@ -597,18 +567,14 @@ export function MyWorkTimer({ initial }: { initial: PersonalWorkTime }) {
       >
         {data.page > 1 ? (
           <Button asChild variant="outline">
-            <Link href={`?timePage=${data.page - 1}#work-timer`}>
-              Previous personal sessions
-            </Link>
+            <Link href={`?timePage=${data.page - 1}#work-timer`}>Previous</Link>
           </Button>
         ) : (
           <span />
         )}
         {data.hasNext && (
           <Button asChild variant="outline">
-            <Link href={`?timePage=${data.page + 1}#work-timer`}>
-              Next personal sessions
-            </Link>
+            <Link href={`?timePage=${data.page + 1}#work-timer`}>Next</Link>
           </Button>
         )}
       </nav>

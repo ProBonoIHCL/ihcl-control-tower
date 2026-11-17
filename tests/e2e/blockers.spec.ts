@@ -88,7 +88,7 @@ test("blocker stops the timer, transfers action to the resolver and returns work
     ).toBe(200);
     await employee.goto(url);
     await employee
-      .getByRole("button", { name: "Start Work", exact: true })
+      .getByRole("button", { name: "Start work", exact: true })
       .click();
     await employee
       .getByRole("button", { name: "Start timer", exact: true })
@@ -100,12 +100,12 @@ test("blocker stops the timer, transfers action to the resolver and returns work
       name: "Task blockers",
       exact: true,
     });
-    await blocker.getByText("Report Blocker", { exact: true }).click();
+    await blocker.locator("summary", { hasText: "Report blocker" }).click();
     await blocker
       .getByLabel("Blocker reason", { exact: true })
       .fill("Need the approved drawing before continuing.");
     await blocker
-      .getByLabel("Named resolver", { exact: true })
+      .getByLabel("Resolver", { exact: true })
       .selectOption(resolvingUser.id);
     await blocker
       .getByRole("button", { name: "Report blocker", exact: true })
@@ -127,7 +127,7 @@ test("blocker stops the timer, transfers action to the resolver and returns work
       exact: true,
     });
     await expect(
-      court.locator("p").filter({ hasText: "Action Required By:" }),
+      court.locator("p").filter({ hasText: "Next action:" }),
     ).toContainText(resolvingUser.name);
     await blocker.scrollIntoViewIfNeeded();
     await employee.screenshot({
@@ -140,12 +140,12 @@ test("blocker stops the timer, transfers action to the resolver and returns work
     await employee.goto("/my-work");
     await expect(
       employee
-        .getByRole("region", { name: "Waiting on Others", exact: true })
+        .getByRole("region", { name: "Waiting on others", exact: true })
         .getByRole("link", { name: title, exact: true }),
     ).toBeVisible();
     await resolver.goto("/my-work");
     const waiting = resolver
-      .getByRole("region", { name: "Needs My Action", exact: true })
+      .getByRole("region", { name: "Needs my action", exact: true })
       .getByRole("article")
       .filter({
         has: resolver.getByRole("link", { name: title, exact: true }),
@@ -156,18 +156,18 @@ test("blocker stops the timer, transfers action to the resolver and returns work
     ).toEqual([]);
     await waiting
       .locator("summary")
-      .filter({ hasText: "Resolve Blocker" })
+      .filter({ hasText: "Resolve blocker" })
       .click();
     await waiting
       .getByLabel("Resolution note", { exact: true })
       .fill("Approved drawing supplied and available to the assignee.");
     await waiting
-      .getByRole("button", { name: "Resolve Blocker", exact: true })
+      .getByRole("button", { name: "Resolve blocker", exact: true })
       .click();
     await expect(waiting).toHaveCount(0);
     await employee.goto(url);
     await expect(
-      court.locator("p").filter({ hasText: "Action Required By:" }),
+      court.locator("p").filter({ hasText: "Next action:" }),
     ).toContainText(user.name);
     await expect(
       employee.getByRole("button", { name: "Start timer", exact: true }),

@@ -33,7 +33,7 @@ test("private routes redirect unauthenticated visitors and login is accessible o
     await expect(page).toHaveURL("/login");
   }
   await expect(
-    page.getByRole("heading", { name: "Sign in to your workspace" }),
+    page.getByRole("heading", { name: "Sign in", level: 1 }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -69,7 +69,7 @@ test("login reports invalid credentials safely, persists across refresh and logs
   ).toContainText("Unable to sign in");
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/my-work");
   await page.reload();
   await expect(
     page.getByRole("button", { name: "Account menu for Test User" }),
@@ -192,15 +192,9 @@ test("administrator provisions an independent account, resets credentials and di
       name: `Reset password for ${email}`,
       exact: true,
     });
-    await reset
-      .getByLabel("Replacement password", { exact: true })
-      .fill(replacement);
-    await reset
-      .getByRole("button", { name: "Save replacement password" })
-      .click();
-    await expect(page.getByRole("status")).toContainText(
-      "All sessions were revoked",
-    );
+    await reset.getByLabel("New password", { exact: true }).fill(replacement);
+    await reset.getByRole("button", { name: "Save password" }).click();
+    await expect(page.getByRole("status")).toContainText("Password reset.");
     const recoveredSessionPage = await employee.request.get("/my-work", {
       headers: { cookie: beforeRecovery },
       maxRedirects: 0,

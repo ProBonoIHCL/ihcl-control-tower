@@ -35,7 +35,6 @@ export default async function ReportsPage({
   return (
     <>
       <PageHeader
-        eyebrow="Reports"
         title={
           data.role === "department_head"
             ? "Department Dashboard"
@@ -43,8 +42,8 @@ export default async function ReportsPage({
         }
         description={
           data.role === "department_head"
-            ? "Department delivery, outstanding commitments and the people who need to act."
-            : "Delivery and responsibilities within the projects you manage."
+            ? "Delivery and workload across the department."
+            : "Delivery and workload in the projects you manage."
         }
       />
       <ManagementReports data={data} />

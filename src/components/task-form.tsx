@@ -81,7 +81,7 @@ export function TaskForm({
           value={values?.dueDate?.slice(0, 10)}
         />
         <Field
-          label="Estimated effort in hours (optional)"
+          label="Estimated hours (optional)"
           name="estimatedHours"
           value={values?.estimatedHours}
           type="number"
@@ -104,9 +104,6 @@ export function TaskForm({
               </option>
             ))}
         </Choice>
-        <p className="text-xs leading-5 text-muted-foreground sm:col-span-2">
-          Estimates describe planned effort. They do not record time worked.
-        </p>
         <div className="sm:col-span-2">
           <Button type="submit">{pending ? "Saving…" : button}</Button>
         </div>
