@@ -125,14 +125,18 @@ test("accepted work follows progress, revision, resubmission, approval and reope
       .getByLabel("Deliverable URL (optional)", { exact: true })
       .fill("https://example.invalid/first-draft");
     await submission
-      .getByRole("button", { name: "Submit for Review", exact: true })
+      .getByRole("button", { name: "Submit for review", exact: true })
       .click();
     const court = employee.getByRole("region", {
       name: "Task assignment",
       exact: true,
     });
     await expect(
-      court.locator("p").filter({ hasText: "Next action:" }),
+      court
+        .page()
+        .getByRole("region", { name: "Whose court?", exact: true })
+        .locator("p")
+        .filter({ hasText: "Next action:" }),
     ).toContainText("Test Manager");
     await page.goto("/my-work");
     await expect(
@@ -153,7 +157,7 @@ test("accepted work follows progress, revision, resubmission, approval and reope
       .click();
     await expect(
       page
-        .getByRole("region", { name: "Task assignment", exact: true })
+        .getByRole("region", { name: "Whose court?", exact: true })
         .locator("p")
         .filter({ hasText: "Next action:" }),
     ).toContainText("Test User");
@@ -179,10 +183,14 @@ test("accepted work follows progress, revision, resubmission, approval and reope
       .getByLabel("Deliverable URL (optional)", { exact: true })
       .fill("https://example.invalid/revised");
     await submission
-      .getByRole("button", { name: "Submit for Review", exact: true })
+      .getByRole("button", { name: "Submit for review", exact: true })
       .click();
     await expect(
-      court.locator("p").filter({ hasText: "Next action:" }),
+      court
+        .page()
+        .getByRole("region", { name: "Whose court?", exact: true })
+        .locator("p")
+        .filter({ hasText: "Next action:" }),
     ).toContainText("Test Manager");
     await page.reload();
     await reviewer
@@ -196,7 +204,11 @@ test("accepted work follows progress, revision, resubmission, approval and reope
       exact: true,
     });
     await expect(
-      managerCourt.locator("p").filter({ hasText: "Next action:" }),
+      managerCourt
+        .page()
+        .getByRole("region", { name: "Whose court?", exact: true })
+        .locator("p")
+        .filter({ hasText: "Next action:" }),
     ).toContainText("None");
     await expect(reviewer.getByText(/Completed on/)).toBeVisible();
     const history = page.getByRole("region", {
@@ -255,7 +267,11 @@ test("accepted work follows progress, revision, resubmission, approval and reope
       .getByRole("button", { name: "Reopen task", exact: true })
       .click();
     await expect(
-      managerCourt.locator("p").filter({ hasText: "Next action:" }),
+      managerCourt
+        .page()
+        .getByRole("region", { name: "Whose court?", exact: true })
+        .locator("p")
+        .filter({ hasText: "Next action:" }),
     ).toContainText("Test User");
     await expect(
       history.getByText("Evidence verified and accepted.", { exact: true }),

@@ -281,7 +281,7 @@ test("task timer survives pause, refresh, disconnect and reauthentication, and s
       .getByLabel("Submission note", { exact: true })
       .fill("Timed work completed for review.");
     await submission
-      .getByRole("button", { name: "Submit for Review", exact: true })
+      .getByRole("button", { name: "Submit for review", exact: true })
       .click();
     await expect(
       timer.getByText("No timer running.", { exact: true }),

@@ -52,7 +52,7 @@ export default async function ActivityPage({
           return (
             <article
               key={row.id}
-              className="rounded-xl border border-border bg-white p-5"
+              className="rounded-xl border border-border bg-white p-5 shadow-[var(--shadow-card)]"
             >
               <h2 className="break-words text-sm font-semibold">
                 {labels[row.action as keyof typeof labels]}

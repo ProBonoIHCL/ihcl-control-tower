@@ -69,7 +69,11 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
       exact: true,
     });
     await expect(
-      court.locator("p").filter({ hasText: "Next action:" }),
+      court
+        .page()
+        .getByRole("region", { name: "Whose court?", exact: true })
+        .locator("p")
+        .filter({ hasText: "Next action:" }),
     ).toContainText("Test Manager");
     const form = page.getByRole("form", {
       name: "Manage assignment",
@@ -85,7 +89,11 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
       court.getByText("Pending Acceptance", { exact: true }),
     ).toBeVisible();
     await expect(
-      court.locator("p").filter({ hasText: "Next action:" }),
+      court
+        .page()
+        .getByRole("region", { name: "Whose court?", exact: true })
+        .locator("p")
+        .filter({ hasText: "Next action:" }),
     ).toContainText("Test User");
     await a.goto("/my-work");
     const pending = a
@@ -110,7 +118,11 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
     await page.reload();
     await expect(court.getByText("Rejected", { exact: true })).toBeVisible();
     await expect(
-      court.locator("p").filter({ hasText: "Next action:" }),
+      court
+        .page()
+        .getByRole("region", { name: "Whose court?", exact: true })
+        .locator("p")
+        .filter({ hasText: "Next action:" }),
     ).toContainText("Test Manager");
     await expect(
       court.locator("dd").filter({ hasText: "Test User" }),
@@ -122,7 +134,11 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
       .getByRole("button", { name: "Resolve rejection", exact: true })
       .click();
     await expect(
-      court.locator("p").filter({ hasText: "Next action:" }),
+      court
+        .page()
+        .getByRole("region", { name: "Whose court?", exact: true })
+        .locator("p")
+        .filter({ hasText: "Next action:" }),
     ).toContainText("Second Employee");
     const current = await (
       await page.request.get(`/api/projects/${id}/tasks/${taskId}`)
@@ -162,7 +178,11 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
     await page.reload();
     await expect(court.getByText("Accepted", { exact: true })).toBeVisible();
     await expect(
-      court.locator("p").filter({ hasText: "Next action:" }),
+      court
+        .page()
+        .getByRole("region", { name: "Whose court?", exact: true })
+        .locator("p")
+        .filter({ hasText: "Next action:" }),
     ).toContainText("Second Employee");
     await expect(
       page.getByText("Assignment accepted", { exact: true }),
@@ -210,7 +230,11 @@ test("assignment passes from Manager to A, back on rejection, to B on acceptance
       court.getByText("Unassigned", { exact: true }).first(),
     ).toBeVisible();
     await expect(
-      court.locator("p").filter({ hasText: "Next action:" }),
+      court
+        .page()
+        .getByRole("region", { name: "Whose court?", exact: true })
+        .locator("p")
+        .filter({ hasText: "Next action:" }),
     ).toContainText("Test Manager");
     await expect(
       page.getByText("Assignment returned to manager", { exact: true }),

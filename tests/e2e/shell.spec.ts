@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const routes = [
-  ["/", "My Work"],
+const routes: [string, string | RegExp][] = [
+  ["/", /^Good (morning|afternoon|evening), /],
   ["/my-work", "My Work"],
   ["/projects", "Projects"],
   ["/team", "Team"],
@@ -32,7 +32,11 @@ test("all primary routes render, fit the viewport and have no detected accessibi
     const response = await page.goto(route);
     expect(response?.status()).toBe(200);
     await expect(
-      page.getByRole("heading", { name: title, exact: true, level: 1 }),
+      page.getByRole("heading", {
+        name: title,
+        exact: typeof title === "string",
+        level: 1,
+      }),
     ).toBeVisible();
     await expect(page.getByText("Foundation preview")).toHaveCount(0);
     expect(
@@ -105,8 +109,22 @@ test("unknown pages return 404", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("home opens the personal workspace", async ({ page }) => {
+test("home dashboard leads to the personal workspace", async ({
+  page,
+}, testInfo) => {
   await page.goto("/");
+  await page.screenshot({
+    path: testInfo.outputPath("home.png"),
+    fullPage: true,
+  });
+  const overview = page.getByRole("region", {
+    name: "My Work overview",
+    exact: true,
+  });
+  await expect(
+    overview.getByRole("tablist", { name: "My Work" }),
+  ).toBeVisible();
+  await overview.getByRole("link", { name: "View all" }).click();
   await expect(page).toHaveURL("/my-work");
   await expect(
     page

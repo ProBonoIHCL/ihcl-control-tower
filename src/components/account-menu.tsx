@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DropdownMenu } from "radix-ui";
-import { UserRound, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { Avatar } from "@/components/ui/avatar";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { hasPermission, primaryRole, roleLabels } from "@/lib/roles";
@@ -43,13 +44,18 @@ export function AccountMenu({ user }: { user: ShellUser }) {
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
           <Button
-            variant="outline"
+            variant="ghost"
             aria-label={`Account menu for ${user.name}`}
-            className="max-w-48 px-3"
+            className="max-w-56 gap-2.5 px-2"
           >
-            <UserRound aria-hidden="true" />
-            <span className="hidden truncate sm:inline">{user.name}</span>
-            <ChevronDown className="hidden sm:block" aria-hidden="true" />
+            <Avatar name={user.name} size="md" />
+            <span className="hidden truncate font-semibold sm:inline">
+              {user.name}
+            </span>
+            <ChevronDown
+              className="hidden text-muted-foreground sm:block"
+              aria-hidden="true"
+            />
           </Button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>

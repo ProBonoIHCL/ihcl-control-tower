@@ -8,7 +8,9 @@ import {
   isOverdue,
 } from "@/lib/project-rules";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Badge, StatusBadge } from "@/components/ui/badge";
+import { Person } from "@/components/ui/avatar";
+import { CalendarDays, FolderKanban } from "lucide-react";
 import {
   Field,
   Choice,
@@ -30,7 +32,7 @@ export function ProjectListView({
     <>
       {feedback}
       {data.canCreate && (
-        <details className="mb-6 rounded-xl border border-border bg-white p-5">
+        <details className="mb-6 rounded-xl border border-border bg-white p-5 shadow-[var(--shadow-card)]">
           <summary className="cursor-pointer text-sm font-semibold text-primary">
             Create a project
           </summary>
@@ -121,9 +123,12 @@ export function ProjectListView({
           Apply filters
         </Button>
       </form>
-      <div className="space-y-3" aria-label="Project list">
+      <div
+        className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3"
+        aria-label="Project list"
+      >
         {data.projects.length === 0 && (
-          <div className="rounded-xl border border-dashed border-border bg-white p-8">
+          <div className="rounded-xl border border-dashed border-border bg-white p-8 md:col-span-2 2xl:col-span-3">
             <h2 className="font-semibold">No projects to show</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               {query.q || query.status
@@ -137,26 +142,47 @@ export function ProjectListView({
         {data.projects.map((p) => (
           <article
             key={p.id}
-            className="rounded-xl border border-border bg-white p-5"
+            className="relative flex flex-col rounded-xl border border-border bg-white p-5 shadow-[var(--shadow-card)] transition-colors hover:border-primary/40"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="min-w-0 break-words font-semibold">
-                <Link
-                  className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                  href={`/projects/${p.id}`}
-                >
-                  {p.name}
-                </Link>
-              </h2>
-              <Badge>{statusLabels[p.status]}</Badge>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-              <span>Manager: {p.manager.name}</span>
-              <span>
-                Target: {formatCalendarDate(p.targetDate)}
-                {isOverdue(p.targetDate, p.status) ? " · Overdue" : ""}
+            <div className="flex items-start gap-3.5">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
+                <FolderKanban className="size-5" aria-hidden="true" />
               </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="break-words font-semibold leading-snug">
+                  <Link
+                    className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-2 focus-visible:outline-ring"
+                    href={`/projects/${p.id}`}
+                  >
+                    {p.name}
+                  </Link>
+                </h2>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <StatusBadge label={statusLabels[p.status]} />
+                  {isOverdue(p.targetDate, p.status) && (
+                    <Badge tone="red">Overdue</Badge>
+                  )}
+                </div>
+              </div>
             </div>
+            <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-4 text-sm">
+              <div className="min-w-0">
+                <dt className="text-xs text-muted-foreground">Manager</dt>
+                <dd className="mt-1">
+                  <Person name={p.manager.name} />
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Target</dt>
+                <dd className="mt-1 inline-flex items-center gap-1.5">
+                  <CalendarDays
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  {formatCalendarDate(p.targetDate)}
+                </dd>
+              </div>
+            </dl>
           </article>
         ))}
       </div>

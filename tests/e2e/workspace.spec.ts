@@ -215,7 +215,7 @@ test("personal workspace supports acknowledgement, planning, timing and the revi
       .getByLabel("Submission note", { exact: true })
       .fill("Evidence ready for review.");
     await submit
-      .getByRole("button", { name: "Submit for Review", exact: true })
+      .getByRole("button", { name: "Submit for review", exact: true })
       .click();
     await expect(submit).toHaveCount(0);
     await employee.goto("/my-work");
@@ -258,7 +258,7 @@ test("personal workspace supports acknowledgement, planning, timing and the revi
       .getByLabel("Submission note", { exact: true })
       .fill("Signed results included.");
     await submit
-      .getByRole("button", { name: "Submit for Review", exact: true })
+      .getByRole("button", { name: "Submit for review", exact: true })
       .click();
     await expect(submit).toHaveCount(0);
     await page.goto("/my-work");

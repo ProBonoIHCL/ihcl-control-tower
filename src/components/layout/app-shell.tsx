@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Layers2, Menu } from "lucide-react";
 import { sections } from "@/lib/navigation";
 import { canViewReports } from "@/lib/report-rules";
+import { hasPermission } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { AccountMenu, type ShellUser } from "@/components/account-menu";
@@ -23,14 +24,14 @@ function Brand() {
       href="/"
       className="flex min-h-11 items-center gap-3 rounded-md pr-8 focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-white">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-sm">
         <Layers2 className="size-5" aria-hidden="true" />
       </span>
-      <span>
-        <span className="block text-sm font-semibold tracking-wide">
+      <span className="leading-tight">
+        <span className="block text-[15px] font-semibold tracking-tight">
           IHCL S&S
         </span>
-        <span className="block text-xs text-muted-foreground">
+        <span className="block text-[13px] text-muted-foreground">
           Control Tower
         </span>
       </span>
@@ -39,7 +40,18 @@ function Brand() {
 }
 
 function isCurrent(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
+  return href === "/"
+    ? pathname === "/"
+    : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function visibleSections(user: ShellUser) {
+  return sections.filter(
+    (section) =>
+      (section.href !== "/reports" || canViewReports(user)) &&
+      // Administrators land on account management; Home has no work for them.
+      (section.href !== "/" || !hasPermission(user, "accounts:manage")),
+  );
 }
 
 function Navigation({
@@ -52,26 +64,28 @@ function Navigation({
   const pathname = usePathname();
   return (
     <nav aria-label="Main navigation" className="space-y-1">
-      {sections
-        .filter(
-          (section) => section.href !== "/reports" || canViewReports(user),
-        )
-        .map(({ href, title, icon: Icon }) => (
+      {visibleSections(user).map(({ href, title, icon: Icon }) => {
+        const current = isCurrent(pathname, href);
+        return (
           <Link
             key={href}
             href={href}
             onClick={onNavigate}
-            aria-current={isCurrent(pathname, href) ? "page" : undefined}
+            aria-current={current ? "page" : undefined}
             className={cn(
-              "group flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-              isCurrent(pathname, href) &&
-                "bg-accent text-primary hover:bg-accent",
+              "flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+              current && "bg-accent text-primary hover:bg-accent",
             )}
           >
-            <Icon className="size-[18px]" aria-hidden="true" />
+            <Icon
+              className="size-[19px]"
+              strokeWidth={current ? 2 : 1.7}
+              aria-hidden="true"
+            />
             {title}
           </Link>
-        ))}
+        );
+      })}
     </nav>
   );
 }
@@ -95,15 +109,17 @@ export function AppShell({
       >
         Skip to content
       </a>
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-border bg-white p-5 lg:flex">
-        <Brand />
-        <div className="mt-10">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-border bg-white px-4 py-6 lg:flex">
+        <div className="px-2">
+          <Brand />
+        </div>
+        <div className="mt-9">
           <Navigation user={user} />
         </div>
       </aside>
       <div className="lg:pl-64">
-        <header className="flex h-[76px] items-center justify-between gap-3 border-b border-border bg-white px-4 sm:px-8 lg:px-10">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-white/90 px-4 backdrop-blur sm:px-8 lg:px-10">
+          <div className="flex min-w-0 items-center gap-2">
             <div className="lg:hidden">
               <Sheet open={open} onOpenChange={setOpen}>
                 <SheetTrigger asChild>
@@ -127,14 +143,14 @@ export function AppShell({
                 </SheetContent>
               </Sheet>
             </div>
-            <span className="truncate text-sm font-medium">{title}</span>
+            <span className="truncate text-[15px] font-semibold">{title}</span>
           </div>
           <AccountMenu user={user} />
         </header>
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto max-w-[1440px] px-5 py-8 outline-none sm:px-8 sm:py-10 lg:px-10"
+          className="mx-auto max-w-[1440px] px-4 py-7 outline-none sm:px-8 sm:py-9 lg:px-10"
         >
           {children}
         </main>

@@ -22,7 +22,7 @@ export function PendingAssignments({
       {data.tasks.map((t) => (
         <article
           key={t.id}
-          className="rounded-xl border border-border bg-white p-5"
+          className="rounded-xl border border-border bg-white p-5 shadow-[var(--shadow-card)]"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="min-w-0 break-words font-semibold">

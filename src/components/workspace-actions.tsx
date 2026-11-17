@@ -3,13 +3,14 @@ import type { Workspace } from "@/lib/my-work";
 import { Field, useProjectSave } from "./project-fields";
 import { Button } from "./ui/button";
 type Task = Workspace["sections"]["needs"]["tasks"][number];
-export function WorkspaceStart({ task }: { task: Task }) {
+export function WorkspaceStart({ task, size }: { task: Task; size?: "sm" }) {
   const { save, pending, feedback } = useProjectSave();
   const resume = task.status === "changes_requested";
   return (
     <div className="space-y-2">
       {feedback}
       <Button
+        size={size}
         disabled={pending}
         onClick={() =>
           save(

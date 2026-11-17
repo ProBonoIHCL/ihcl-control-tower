@@ -1,4 +1,5 @@
 import {
+  House,
   ListTodo,
   FolderKanban,
   Users,
@@ -7,6 +8,12 @@ import {
 } from "lucide-react";
 
 export const sections = [
+  {
+    href: "/",
+    title: "Home",
+    icon: House,
+    description: "Your day at a glance.",
+  },
   {
     href: "/my-work",
     title: "My Work",

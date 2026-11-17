@@ -18,7 +18,7 @@ const projectInclude = {
   creator: { select: person },
 } as const;
 type Actor = Pick<User, "id" | "role" | "operationalRole">;
-function scope(user: Actor): Prisma.ProjectWhereInput {
+export function scope(user: Actor): Prisma.ProjectWhereInput {
   return primaryRole(user) === "department_head"
     ? {}
     : {

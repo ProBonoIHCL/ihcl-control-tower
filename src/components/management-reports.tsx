@@ -11,7 +11,8 @@ import { Field, Choice } from "./project-fields";
 import { ReportRefresh } from "./report-refresh";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
-const card = "min-w-0 rounded-xl border border-border bg-white p-5 sm:p-6";
+const card =
+  "min-w-0 rounded-xl border border-border bg-white p-5 shadow-[var(--shadow-card)] sm:p-6";
 const cell = "px-3 py-4 text-left align-top text-sm";
 const filterNames: Record<string, string> = {
   open: "Open Tasks",

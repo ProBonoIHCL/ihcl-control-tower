@@ -12,7 +12,8 @@ import { organizationTimeZone } from "@/lib/project-rules";
 import { Field } from "./project-fields";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
-const card = "rounded-xl border border-border bg-white p-5 sm:p-6";
+const card =
+  "scroll-mt-24 rounded-xl border border-border bg-white p-5 shadow-[var(--shadow-card)] shadow-[var(--shadow-card)] sm:p-6";
 function timestamp(value: string) {
   return (
     new Intl.DateTimeFormat("en-IN", {
@@ -229,10 +230,12 @@ export function QuickStartTimer({
   projectId,
   taskId,
   projectVersion,
+  size,
 }: {
   projectId: string;
   taskId: string;
   projectVersion: number;
+  size?: "sm";
 }) {
   const { send, pending, feedback } = useTimeWrite(async () => {});
   return (
@@ -240,7 +243,7 @@ export function QuickStartTimer({
       {feedback}
       <Button
         disabled={pending}
-        variant="outline"
+        size={size}
         onClick={() =>
           send(
             `/api/projects/${projectId}/tasks/${taskId}/work-sessions`,
@@ -415,7 +418,7 @@ export function TaskWorkTimer({ initial }: { initial: TaskWorkTime }) {
   };
   return (
     <section id="work-timer" aria-label="Task work timer" className={card}>
-      <h2 className="mb-4 text-lg font-semibold">Work timer</h2>
+      <h2 className="mb-4 text-lg font-semibold tracking-tight">Work timer</h2>
       {feedback}
       {snapshot.error && (
         <p role="alert" className="mb-4 text-sm">
@@ -512,7 +515,9 @@ export function MyWorkTimer({ initial }: { initial: PersonalWorkTime }) {
   const { send, pending, feedback } = useTimeWrite(snapshot.refresh);
   return (
     <section id="work-timer" aria-label="My work timer" className={card}>
-      <h2 className="mb-4 text-xl font-semibold">My work timer</h2>
+      <h2 className="mb-4 text-lg font-semibold tracking-tight">
+        My work timer
+      </h2>
       {feedback}
       {snapshot.error && (
         <p role="alert" className="mb-4 text-sm">

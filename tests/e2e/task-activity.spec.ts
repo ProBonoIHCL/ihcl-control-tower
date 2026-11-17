@@ -219,7 +219,7 @@ test("manager and employee discuss a task in one chronological feed without chan
     expect(timerAfter.state).toBe("running");
     await expect(
       page
-        .getByRole("region", { name: "Task assignment", exact: true })
+        .getByRole("region", { name: "Whose court?", exact: true })
         .locator("p")
         .filter({ hasText: "Next action:" }),
     ).toContainText(person.name);

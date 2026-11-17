@@ -20,7 +20,10 @@ export default async function MyWork({
   const data = await myWork(getDatabase(), await headers(), query);
   return (
     <>
-      <PageHeader title="My Work" />
+      <PageHeader
+        title="My Work"
+        description="Your tasks, actions and commitments in one place."
+      />
       <MyWorkList data={data} />
     </>
   );

@@ -120,14 +120,18 @@ test("blocker stops the timer, transfers action to the resolver and returns work
       employee.getByRole("button", { name: "Pause timer", exact: true }),
     ).toHaveCount(0);
     await expect(
-      employee.getByRole("button", { name: "Submit for Review", exact: true }),
+      employee.getByRole("button", { name: "Submit for review", exact: true }),
     ).toHaveCount(0);
     const court = employee.getByRole("region", {
       name: "Task assignment",
       exact: true,
     });
     await expect(
-      court.locator("p").filter({ hasText: "Next action:" }),
+      court
+        .page()
+        .getByRole("region", { name: "Whose court?", exact: true })
+        .locator("p")
+        .filter({ hasText: "Next action:" }),
     ).toContainText(resolvingUser.name);
     await blocker.scrollIntoViewIfNeeded();
     await employee.screenshot({
@@ -167,7 +171,11 @@ test("blocker stops the timer, transfers action to the resolver and returns work
     await expect(waiting).toHaveCount(0);
     await employee.goto(url);
     await expect(
-      court.locator("p").filter({ hasText: "Next action:" }),
+      court
+        .page()
+        .getByRole("region", { name: "Whose court?", exact: true })
+        .locator("p")
+        .filter({ hasText: "Next action:" }),
     ).toContainText(user.name);
     await expect(
       employee.getByRole("button", { name: "Start timer", exact: true }),

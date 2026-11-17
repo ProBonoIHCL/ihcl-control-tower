@@ -77,7 +77,7 @@ export function TaskActivity({
       id="activity"
       aria-label="Task activity"
       aria-busy={pending}
-      className="space-y-5 rounded-xl border border-border bg-white p-5 sm:p-6"
+      className="space-y-5 rounded-xl border border-border bg-white p-5 shadow-[var(--shadow-card)] sm:p-6"
     >
       <h2 className="text-lg font-semibold">Activity</h2>
       {error && (

@@ -14,7 +14,9 @@ import { assignmentLabels } from "@/lib/assignment-rules";
 import { Field, Choice, useProjectSave } from "./project-fields";
 import { TaskForm } from "./task-form";
 import { Button } from "./ui/button";
-import { Badge } from "./ui/badge";
+import { Badge, StatusBadge } from "./ui/badge";
+import { Person } from "./ui/avatar";
+import { priorityMarker } from "./work-ui";
 export function TaskRows({
   tasks,
   projectId,
@@ -22,76 +24,100 @@ export function TaskRows({
   tasks: TaskList["tasks"];
   projectId: string;
 }) {
+  const grid =
+    "@3xl:grid @3xl:grid-cols-[minmax(0,2.2fr)_minmax(6.5rem,0.9fr)_minmax(8.5rem,1.1fr)_minmax(8rem,1.1fr)] @3xl:items-center @3xl:gap-4";
   return (
-    <div className="space-y-3">
-      {tasks.map((t) => (
-        <article
-          key={t.id}
-          className="rounded-xl border border-border bg-white p-5"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <h3 className="min-w-0 break-words font-semibold">
-              <Link
-                className="underline-offset-4 hover:underline"
-                href={`/projects/${projectId}/tasks/${t.id}`}
-              >
-                {t.title}
-              </Link>
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              <Badge>{priorityLabels[t.priority]}</Badge>
-              <Badge>{taskDisplayStatus(t)}</Badge>
-              {t.assignmentStatus !== "accepted" && (
-                <Badge>{assignmentLabels[t.assignmentStatus]}</Badge>
-              )}
-              {t.parentTaskId && <Badge>Subtask</Badge>}
-              {t.blocker && <Badge tone="alert">Blocked</Badge>}
+    <div className="@container rounded-xl border border-border bg-white px-5 shadow-[var(--shadow-card)]">
+      <div
+        aria-hidden="true"
+        className={`hidden border-b border-border py-3 text-xs font-medium text-muted-foreground ${grid}`}
+      >
+        <span>Task</span>
+        <span>Due date</span>
+        <span>Status</span>
+        <span>Next action</span>
+      </div>
+      <div className="divide-y divide-border">
+        {tasks.map((t) => (
+          <article
+            key={t.id}
+            className={`space-y-3 py-4 @3xl:space-y-0 ${grid}`}
+          >
+            <div className="flex min-w-0 items-start gap-3">
+              <span
+                className={`mt-1.5 size-2.5 shrink-0 rounded-sm ${priorityMarker(t.priority)}`}
+                title={`${priorityLabels[t.priority]} priority`}
+              />
+              <div className="min-w-0">
+                <h3 className="break-words text-sm font-semibold">
+                  <Link
+                    className="hover:underline"
+                    href={`/projects/${projectId}/tasks/${t.id}`}
+                  >
+                    {t.title}
+                  </Link>
+                </h3>
+                <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+                  <span>{priorityLabels[t.priority]} priority</span>
+                  {t.milestone && (
+                    <Link
+                      className="hover:underline"
+                      href={`/projects/${projectId}#milestone-${t.milestone.id}`}
+                    >
+                      · {t.milestone.name}
+                    </Link>
+                  )}
+                  {t.parent && (
+                    <Link
+                      className="break-words hover:underline"
+                      href={`/projects/${projectId}/tasks/${t.parent.id}`}
+                    >
+                      · Parent: {t.parent.title}
+                    </Link>
+                  )}
+                  {t._count.subtasks > 0 && (
+                    <span>
+                      · {t._count.subtasks} subtask
+                      {t._count.subtasks === 1 ? "" : "s"}
+                    </span>
+                  )}
+                  {t.estimatedHours !== null && (
+                    <span>· {t.estimatedHours} h estimated</span>
+                  )}
+                </p>
+              </div>
+            </div>
+            <div className="text-sm">
+              <span className="text-muted-foreground @3xl:hidden">Due </span>
+              {formatCalendarDate(t.dueDate)}
               {isTaskOverdue(t.dueDate, t.status) && (
-                <Badge tone="alert">Overdue</Badge>
+                <span className="block text-xs font-semibold text-[var(--tone-red-fg)]">
+                  Overdue
+                </span>
               )}
             </div>
-          </div>
-          <p className="mt-3 break-words text-sm">
-            <strong>Next action:</strong> {t.actionOwner?.name ?? "None"}
-          </p>
-          <p className="mt-2 break-words text-xs text-muted-foreground">
-            Assignee: {t.assignee?.name ?? "Unassigned"}
-            {t.reviewer ? ` · Reviewer: ${t.reviewer.name}` : ""}
-            {t.assignedBy ? ` · Assigned by: ${t.assignedBy.name}` : ""}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs leading-5 text-muted-foreground">
-            <span>Due: {formatCalendarDate(t.dueDate)}</span>
-            <span>
-              {t.milestone ? (
-                <Link
-                  className="underline underline-offset-4"
-                  href={`/projects/${projectId}#milestone-${t.milestone.id}`}
-                >
-                  {t.milestone.name}
-                </Link>
-              ) : (
-                "No milestone"
+            <div className="flex flex-wrap gap-1.5">
+              <StatusBadge label={taskDisplayStatus(t)} />
+              {t.assignmentStatus !== "accepted" && (
+                <StatusBadge label={assignmentLabels[t.assignmentStatus]} />
               )}
-            </span>
-            {t.estimatedHours !== null && (
-              <span>Estimated: {t.estimatedHours} h</span>
-            )}
-            {t.parent && (
-              <Link
-                className="break-words underline underline-offset-4"
-                href={`/projects/${projectId}/tasks/${t.parent.id}`}
-              >
-                Parent: {t.parent.title}
-              </Link>
-            )}
-            {t._count.subtasks > 0 && (
-              <span>
-                {t._count.subtasks} subtask{t._count.subtasks === 1 ? "" : "s"}
+              {t.parentTaskId && <Badge>Subtask</Badge>}
+              {t.blocker && <Badge tone="red">Blocked</Badge>}
+            </div>
+            <div className="min-w-0 text-sm">
+              <span className="sr-only">Next action: </span>
+              {t.actionOwner ? (
+                <Person name={t.actionOwner.name} />
+              ) : (
+                <span className="text-muted-foreground">None</span>
+              )}
+              <span className="mt-1 block truncate text-xs text-muted-foreground">
+                Assignee: {t.assignee?.name ?? "Unassigned"}
               </span>
-            )}
-          </div>
-        </article>
-      ))}
+            </div>
+          </article>
+        ))}
+      </div>
     </div>
   );
 }
@@ -111,7 +137,7 @@ export function ProjectTasks({ data }: { data: TaskList }) {
       <h2 className="text-xl font-semibold">Tasks</h2>
       {feedback}
       {data.canManage && (
-        <details className="rounded-xl border border-border bg-white p-5">
+        <details className="rounded-xl border border-border bg-white p-5 shadow-[var(--shadow-card)]">
           <summary className="cursor-pointer text-sm font-semibold text-primary">
             Create a task
           </summary>
@@ -135,7 +161,7 @@ export function ProjectTasks({ data }: { data: TaskList }) {
       <form
         aria-label="Filter project tasks"
         action={`${base}#tasks`}
-        className="grid items-end gap-3 rounded-xl border border-border bg-white p-5 sm:grid-cols-2 xl:grid-cols-3"
+        className="grid items-end gap-3 rounded-xl border border-border bg-white p-5 shadow-[var(--shadow-card)] sm:grid-cols-2 xl:grid-cols-3"
       >
         <Field
           label="Search tasks"

@@ -79,7 +79,7 @@ export function TaskBlockers({ data }: { data: TaskView }) {
     <section
       id="blockers"
       aria-label="Task blockers"
-      className="space-y-5 rounded-xl border border-border bg-white p-5 sm:p-6"
+      className="space-y-5 rounded-xl border border-border bg-white p-5 shadow-[var(--shadow-card)] sm:p-6"
     >
       <h2 className="text-lg font-semibold">Blockers</h2>
       {feedback}

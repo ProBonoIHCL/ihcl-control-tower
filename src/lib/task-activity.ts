@@ -13,7 +13,7 @@ import type { Database } from "./authorization";
 
 export const activityFilters = ["all", "comments", "workflow", "work"] as const;
 export type ActivityFilter = (typeof activityFilters)[number];
-const workflowActions = [
+export const workflowActions = [
   "task_created",
   "subtask_created",
   "task_updated",

@@ -173,7 +173,7 @@ export function UserAdministration({
           event.preventDefault();
           void load(1);
         }}
-        className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-white p-5"
+        className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-white p-5 shadow-[var(--shadow-card)]"
       >
         <div className="min-w-40 flex-1">
           <label
@@ -229,7 +229,7 @@ export function UserAdministration({
           users.map((user) => (
             <article
               key={user.id}
-              className="rounded-xl border border-border bg-white p-5"
+              className="rounded-xl border border-border bg-white p-5 shadow-[var(--shadow-card)]"
             >
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="min-w-0">

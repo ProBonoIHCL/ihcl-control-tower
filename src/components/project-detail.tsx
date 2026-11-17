@@ -19,7 +19,7 @@ import {
   organizationTimeZone,
 } from "@/lib/project-rules";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Badge, StatusBadge } from "@/components/ui/badge";
 import {
   Field,
   Choice,
@@ -27,7 +27,8 @@ import {
   useProjectSave,
 } from "./project-fields";
 type Milestone = ProjectView["project"]["milestones"][number];
-const card = "rounded-xl border border-border bg-white p-5 sm:p-6";
+const card =
+  "rounded-xl border border-border bg-white p-5 shadow-[var(--shadow-card)] sm:p-6";
 export function ProjectDetail({
   data,
   tasks,
@@ -150,13 +151,15 @@ export function ProjectDetail({
   return (
     <div className="space-y-6">
       <header>
-        <div className="mb-3 flex flex-wrap gap-2">
-          <Badge>{statusLabels[p.status]}</Badge>
-          {isOverdue(p.targetDate, p.status) && <Badge>Overdue</Badge>}
-        </div>
-        <h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">
           {p.name}
         </h1>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <StatusBadge label={statusLabels[p.status]} />
+          {isOverdue(p.targetDate, p.status) && (
+            <Badge tone="red">Overdue</Badge>
+          )}
+        </div>
         <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">
           {p.description || "No description added."}
         </p>
@@ -172,7 +175,7 @@ export function ProjectDetail({
           ].map(([label, value]) => (
             <div key={label}>
               <dt className="mb-1 text-xs text-muted-foreground">{label}</dt>
-              <dd className="break-words font-medium">{value}</dd>
+              <dd className="break-words text-[15px] font-medium">{value}</dd>
             </div>
           ))}
         </dl>

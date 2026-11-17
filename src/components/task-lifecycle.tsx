@@ -1,11 +1,13 @@
 "use client";
+import { ListChecks } from "lucide-react";
 import Link from "next/link";
 import type { TaskView } from "@/lib/tasks";
 import { organizationTimeZone } from "@/lib/project-rules";
 import { deliverableUrl } from "@/lib/lifecycle-validation";
 import { Field, useProjectSave } from "./project-fields";
 import { Button } from "./ui/button";
-const card = "rounded-xl border border-border bg-white p-5 sm:p-6";
+const card =
+  "rounded-xl border border-border bg-white p-5 shadow-[var(--shadow-card)] sm:p-6";
 function time(value: string) {
   return (
     new Intl.DateTimeFormat("en-IN", {
@@ -24,7 +26,14 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
   return (
     <>
       <section aria-label="Task lifecycle" className={card}>
-        <h2 className="mb-4 text-lg font-semibold">Work and review</h2>
+        <h2 className="mb-4 flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+          <ListChecks
+            className="size-5 text-muted-foreground"
+            strokeWidth={1.8}
+            aria-hidden="true"
+          />
+          Work and review
+        </h2>
         {feedback}
         {t.completedAt && (
           <p className="mb-4 text-sm">
@@ -51,7 +60,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
           </Button>
         )}
         {data.canExecute && t.status === "in_progress" && (
-          <div className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-2">
             <form
               key={`progress-${p.version}`}
               aria-label="Add progress update"
@@ -82,7 +91,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
             <form
               key={`submission-${p.version}`}
               aria-label="Submit work for review"
-              className="border-t border-border pt-5"
+              className="border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0"
               onSubmit={async (e) => {
                 e.preventDefault();
                 const v = new FormData(e.currentTarget);
@@ -110,7 +119,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
                   type="url"
                   maxLength={2048}
                 />
-                <Button type="submit">Submit for Review</Button>
+                <Button type="submit">Submit for review</Button>
               </fieldset>
             </form>
           </div>
@@ -223,7 +232,9 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
         aria-label="Submission history"
         className={card}
       >
-        <h2 className="mb-4 text-lg font-semibold">Submission history</h2>
+        <h2 className="mb-4 text-lg font-semibold tracking-tight">
+          Submission history
+        </h2>
         {!data.submissions.length && (
           <p className="text-sm text-muted-foreground">
             No work has been submitted.

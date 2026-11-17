@@ -69,7 +69,7 @@ test("login reports invalid credentials safely, persists across refresh and logs
   ).toContainText("Unable to sign in");
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL("/my-work");
+  await expect(page).toHaveURL("/");
   await page.reload();
   await expect(
     page.getByRole("button", { name: "Account menu for Test User" }),
