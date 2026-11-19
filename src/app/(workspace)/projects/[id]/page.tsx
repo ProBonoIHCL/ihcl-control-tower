@@ -44,7 +44,10 @@ export default async function ProjectPage({
       >
         Back to projects
       </Link>
-      <ProjectDetail data={data} tasks={<ProjectTasks data={tasks} />} />
+      <ProjectDetail
+        data={data}
+        tasks={<ProjectTasks key="project-tasks" data={tasks} />}
+      />
     </>
   );
 }

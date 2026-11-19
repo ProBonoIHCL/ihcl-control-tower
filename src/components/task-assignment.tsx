@@ -55,6 +55,7 @@ export function RejectAssignment({
         Reject assignment
       </summary>
       <form
+        method="post"
         className="mt-4 space-y-3"
         aria-label={`Reject assignment for ${title}`}
         onSubmit={async (e) => {
@@ -190,6 +191,7 @@ export function TaskAssignment({ data }: { data: TaskView }) {
       {data.canManage && (
         <div className="mt-5 space-y-5 border-t border-border pt-5">
           <form
+            method="post"
             key={`assign-${p.version}`}
             aria-label="Manage assignment"
             className="grid items-end gap-4 sm:grid-cols-2"
@@ -263,6 +265,7 @@ export function TaskAssignment({ data }: { data: TaskView }) {
           </form>
           {t.assignmentStatus !== "unassigned" && (
             <form
+              method="post"
               key={`reviewer-${p.version}`}
               aria-label="Change reviewer"
               className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end"

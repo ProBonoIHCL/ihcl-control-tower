@@ -45,6 +45,7 @@ export function ChangePasswordForm() {
   }
   return (
     <form
+      method="post"
       aria-label="Change password"
       onSubmit={submit}
       className="max-w-md space-y-5"

@@ -43,6 +43,7 @@ export function ProjectDetail({
   function milestoneForm(m?: Milestone) {
     return (
       <form
+        method="post"
         key={`${m?.id ?? "new"}-${p.version}`}
         aria-label={m ? `Edit milestone ${m.name}` : "Create milestone"}
         className="mt-4 grid gap-4 sm:grid-cols-2"
@@ -191,6 +192,7 @@ export function ProjectDetail({
             Edit project details
           </summary>
           <form
+            method="post"
             key={p.version}
             aria-label="Edit project details"
             className="mt-4 grid gap-4 sm:grid-cols-2"
@@ -246,6 +248,7 @@ export function ProjectDetail({
           <div className="grid gap-6 lg:grid-cols-2">
             {canManage && (
               <form
+                method="post"
                 key={`status-${p.version}`}
                 aria-label="Change project status"
                 className="space-y-3"
@@ -280,6 +283,7 @@ export function ProjectDetail({
             )}
             {canTransfer && (
               <form
+                method="post"
                 key={`transfer-${p.version}`}
                 aria-label="Transfer project management"
                 className="space-y-3"
@@ -353,6 +357,7 @@ export function ProjectDetail({
         </ul>
         {canManage && (
           <form
+            method="post"
             key={`members-${p.version}`}
             aria-label="Add project member"
             className="mt-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-end"

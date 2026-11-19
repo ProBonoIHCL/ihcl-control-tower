@@ -50,6 +50,7 @@ export function PlanTask({ task, today }: { task: Task; today: string }) {
       <div className="mt-3 space-y-3">
         {feedback}
         <form
+          method="post"
           key={task.planVersion}
           aria-label={`Plan ${task.title}`}
           onSubmit={async (e) => {

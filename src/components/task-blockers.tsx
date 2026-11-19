@@ -30,6 +30,7 @@ export function ResolveBlocker({
   const { save, pending, feedback } = useProjectSave();
   return (
     <form
+      method="post"
       aria-label="Resolve blocker"
       className="space-y-3"
       onSubmit={async (e) => {
@@ -106,6 +107,7 @@ export function TaskBlockers({ data }: { data: TaskView }) {
             Report blocker
           </summary>
           <form
+            method="post"
             key={p.version}
             aria-label="Report blocker"
             className="mt-4 space-y-3"
@@ -178,6 +180,7 @@ export function TaskBlockers({ data }: { data: TaskView }) {
             Reassign resolver
           </summary>
           <form
+            method="post"
             key={p.version}
             aria-label="Reassign blocker"
             className="mt-4 space-y-3"

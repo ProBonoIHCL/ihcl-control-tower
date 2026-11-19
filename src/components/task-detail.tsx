@@ -249,6 +249,7 @@ export function TaskDetail({ data }: { data: TaskView }) {
                 Cancel any open subtasks first. This cannot be undone.
               </p>
               <form
+                method="post"
                 aria-label="Cancel task"
                 className="mt-4 space-y-4"
                 onSubmit={async (e) => {

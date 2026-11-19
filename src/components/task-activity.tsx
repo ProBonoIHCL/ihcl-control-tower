@@ -87,6 +87,7 @@ export function TaskActivity({
       )}
       {data.canComment && (
         <form
+          method="post"
           aria-label="Post task comment"
           onSubmit={async (e) => {
             e.preventDefault();

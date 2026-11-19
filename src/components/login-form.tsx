@@ -44,7 +44,12 @@ export function LoginForm() {
     setPending(false);
   }
   return (
-    <form onSubmit={submit} className="space-y-5" aria-label="Sign in">
+    <form
+      method="post"
+      onSubmit={submit}
+      className="space-y-5"
+      aria-label="Sign in"
+    >
       <div>
         <label htmlFor="email" className="mb-2 block text-sm font-medium">
           Email

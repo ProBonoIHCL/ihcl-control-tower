@@ -27,6 +27,7 @@ export function TaskForm({
 }) {
   return (
     <form
+      method="post"
       aria-label={label}
       className="mt-4 grid gap-4 sm:grid-cols-2"
       onSubmit={async (e) => {

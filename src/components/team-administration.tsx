@@ -135,6 +135,7 @@ export function TeamAdministration({
           Create a team
         </summary>
         <form
+          method="post"
           className="mt-5 max-w-xl space-y-5"
           aria-label="Create team"
           onSubmit={(event) => void submitTeam(event)}
@@ -174,6 +175,7 @@ export function TeamAdministration({
               Edit {team.name}
             </summary>
             <form
+              method="post"
               aria-label={`Edit ${team.name}`}
               className="mt-4 max-w-xl space-y-5"
               onSubmit={(event) => void submitTeam(event, team)}
@@ -214,6 +216,7 @@ export function TeamAdministration({
             </p>
           )}
           <form
+            method="post"
             aria-label={`Add member to ${team.name}`}
             className="mt-4 flex flex-wrap gap-3"
             onSubmit={async (event) => {

@@ -62,6 +62,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
         {data.canExecute && t.status === "in_progress" && (
           <div className="grid gap-6 lg:grid-cols-2">
             <form
+              method="post"
               key={`progress-${p.version}`}
               aria-label="Add progress update"
               onSubmit={async (e) => {
@@ -89,6 +90,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
               </fieldset>
             </form>
             <form
+              method="post"
               key={`submission-${p.version}`}
               aria-label="Submit work for review"
               className="border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0"
@@ -132,6 +134,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
         {data.canReview && data.currentSubmissionId && (
           <div className="space-y-6">
             <form
+              method="post"
               key={`approve-${p.version}`}
               aria-label="Approve submission"
               onSubmit={async (e) => {
@@ -157,6 +160,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
               </fieldset>
             </form>
             <form
+              method="post"
               key={`changes-${p.version}`}
               aria-label="Request submission changes"
               className="border-t border-border pt-5"
@@ -189,6 +193,7 @@ export function TaskLifecycle({ data }: { data: TaskView }) {
         )}
         {data.canReopen && (
           <form
+            method="post"
             key={`reopen-${p.version}`}
             aria-label="Reopen completed task"
             className="mt-4"

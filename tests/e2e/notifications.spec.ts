@@ -212,8 +212,15 @@ test("private pages, including notifications, are served with no-store private c
     expect(response.status(), path).toBe(200);
     const header = response.headers()["cache-control"] ?? "";
     console.log(`cache-control ${path}: ${header}`);
-    // The configured policy for private pages, not just a framework default.
-    expect(header, path).toBe("no-store, private");
+    // Never storable and never shareable, in every environment.
+    expect(header, path).toContain("no-store");
+    expect(header, path).not.toMatch(/public|s-maxage/);
+    // Production serves the configured private-page policy exactly. `next dev`
+    // replaces document headers with its own "no-store" (Next.js
+    // server/base-server.js, development only), so the exact value applies to
+    // production builds.
+    if (process.env.E2E_SERVER_MODE !== "development")
+      expect(header, path).toBe("no-store, private");
   }
   for (const api of ["/api/notifications", "/api/notifications/count"]) {
     const response = await page.request.get(api);

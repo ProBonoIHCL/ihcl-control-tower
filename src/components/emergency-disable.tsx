@@ -25,6 +25,7 @@ export function EmergencyDisable({
         Manager.
       </p>
       <form
+        method="post"
         aria-label={`Emergency disable ${email}`}
         className="grid gap-4 sm:grid-cols-2"
         onSubmit={async (e) => {

@@ -121,6 +121,7 @@ export function UserAdministration({
           Create user account
         </summary>
         <form
+          method="post"
           onSubmit={create}
           className="mt-5 max-w-md space-y-5"
           aria-label="Create user account"
@@ -168,6 +169,7 @@ export function UserAdministration({
         </p>
       )}
       <form
+        method="post"
         aria-label="Filter users"
         onSubmit={(event) => {
           event.preventDefault();
@@ -286,6 +288,7 @@ export function UserAdministration({
               </div>
               <div className="mt-5 grid gap-5 border-t border-border pt-5 md:grid-cols-2">
                 <form
+                  method="post"
                   aria-label={`Update role for ${user.email}`}
                   className="space-y-3"
                   onSubmit={async (event) => {
@@ -358,6 +361,7 @@ export function UserAdministration({
                     ))}
                   </ul>
                   <form
+                    method="post"
                     aria-label={`Add team for ${user.email}`}
                     className="flex flex-wrap gap-2"
                     onSubmit={async (event) => {
@@ -428,6 +432,7 @@ export function UserAdministration({
               )}
               {resetId === user.id && (
                 <form
+                  method="post"
                   onSubmit={(event) => void reset(event, user.id)}
                   className="mt-6 max-w-md space-y-4 border-t border-border pt-5"
                   aria-label={`Reset password for ${user.email}`}

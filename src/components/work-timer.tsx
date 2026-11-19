@@ -357,6 +357,7 @@ function SessionRecords({
                 Correct stopped time
               </summary>
               <form
+                method="post"
                 aria-label={`Correct work session ${s.id}`}
                 className="mt-4 space-y-3"
                 onSubmit={async (e) => {

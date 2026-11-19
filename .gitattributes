@@ -1,0 +1,3 @@
+# Prisma records a checksum of each migration file. Keep migration SQL byte-identical
+# on every platform (Windows core.autocrlf would otherwise convert it to CRLF).
+prisma/migrations/**/*.sql text eol=lf

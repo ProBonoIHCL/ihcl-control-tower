@@ -37,6 +37,7 @@ export function ProjectListView({
             Create a project
           </summary>
           <form
+            method="post"
             aria-label="Create project"
             className="mt-5 grid gap-4 sm:grid-cols-2"
             onSubmit={async (e) => {
