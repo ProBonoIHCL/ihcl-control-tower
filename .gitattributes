@@ -1,3 +1,7 @@
+# Check out text files with LF on every platform so Prettier (which expects LF)
+# passes on Windows, where core.autocrlf would otherwise convert to CRLF.
+* text=auto eol=lf
+
 # Prisma records a checksum of each migration file. Keep migration SQL byte-identical
-# on every platform (Windows core.autocrlf would otherwise convert it to CRLF).
+# on every platform (covered by the rule above; kept explicit because it is critical).
 prisma/migrations/**/*.sql text eol=lf
